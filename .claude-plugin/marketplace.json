@@ -1,0 +1,12 @@
+{
+  "name": "claude-tools",
+  "owner": { "name": "Martin8O" },
+  "description": "Small tools for Claude Code.",
+  "plugins": [
+    {
+      "name": "session-band",
+      "source": "./plugins/session-band",
+      "description": "A two-line band above the prompt with the session's vital figures in five aligned columns."
+    }
+  ]
+}
