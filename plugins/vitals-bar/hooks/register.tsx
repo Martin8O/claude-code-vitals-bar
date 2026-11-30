@@ -341,11 +341,11 @@ export const register: Register = on => {
         ? row(
             icon(C.teal, '⎇'),
             t(C.teal, padR(` ${cut(v.branch, 6)}`, 7)),
-            t(C.muted, ' '),
+            t(C.muted, FS),
             v.dirtyFiles ? unit(3, C.warn, '●', `${Math.min(v.dirtyFiles, 99)}`) : unit(3, C.muted, '✓', ''),
-            t(C.muted, ' '),
+            t(C.muted, FS),
             t(C.ok, padL(`+${lines(v.linesAdded)}`, 4)),
-            t(C.muted, ' '),
+            t(C.muted, FS),
             t(C.bad, padL(`−${lines(v.linesRemoved)}`, 4)),
           )
         : t(C.muted, padR('no git', W.git))
@@ -375,7 +375,7 @@ export const register: Register = on => {
       <Box width={cells} flexShrink={0}>
         {bar}
       </Box>,
-      t(C.muted, ' '),
+      t(C.muted, FS),
       t(pct !== null ? heat(pct / 100) : C.muted, padL(pct !== null ? `${pct}%` : '', 4), true),
     )
     const left =
@@ -390,7 +390,7 @@ export const register: Register = on => {
         : t(C.muted, padR(hintText, 10))
     const ctxTokens = row(
       t(C.text, padL(v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—', 9)),
-      t(C.muted, ' '),
+      t(C.muted, FS),
       hint,
     )
 
@@ -420,7 +420,7 @@ export const register: Register = on => {
       row(
         t(C.muted, `${l.label} `),
         t(heat(l.percent / 100), padL(`${Math.round(l.percent)}%`, 4)),
-        t(C.muted, ' '),
+        t(C.muted, FS),
         unit(9, C.muted, '↻', l.resetsAt !== null ? ` ${until(l.resetsAt - now)}` : ' —'),
       )
     const [firstLimit, secondLimit] = v.limits
@@ -431,7 +431,7 @@ export const register: Register = on => {
     // table that never shifts. Always all five, nothing hidden: about 95 characters in all,
     // so the bar fits a narrow desktop window as well as a terminal.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box width={width} flexShrink={0} flexDirection="column" alignItems="center">
+      <Box minWidth={width} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
       </Box>

@@ -70,6 +70,9 @@ describe('the vitals bar', () => {
       expect(text).toMatch(/◷ 3:4\d/)
       expect(text).not.toContain('⚠')
       expect(text).not.toContain('/compact')
+      // the desktop app drops a text that is only blank, so no separator may be a plain space
+      const blanks = (await ui.findAll({ type: 'Text' })).filter(t => typeof t.text === 'string' && t.text.length > 0 && t.text.trim() === '' && !t.text.includes(' '))
+      expect(blanks).toHaveLength(0)
       // one bar across the whole width, made of five columns of two items each
       const boxes = await ui.findAll({ type: 'Box' })
       const spread = boxes.filter(b => b.props.justifyContent === 'space-between' && b.props.width === '100%')
@@ -141,7 +144,7 @@ describe('the vitals bar', () => {
         await ui.unmount()
         // the view really was drawn: its cost shows
         expect(text).toContain(`~$${(view.costUsd ?? 0).toFixed(2)}`)
-        return { lengths: columns.map(c => [...c.text].length), widths: columns.map(c => c.props.width) }
+        return { lengths: columns.map(c => [...c.text].length), widths: columns.map(c => c.props.minWidth) }
       }
       const calm = await measure({
         ...base(now),
@@ -209,7 +212,7 @@ describe('the vitals bar', () => {
           expect(band.text).toContain(figure)
         }
         // the five columns and the gaps between them fit a narrow window
-        const widths = band.columns.map(c => Number(c.props.width))
+        const widths = band.columns.map(c => Number(c.props.minWidth))
         expect(widths.reduce((a, b) => a + b, 0) + widths.length - 1).toBeLessThanOrEqual(95)
       }
     })
