@@ -1,7 +1,9 @@
 {
-  "name": "claude-code-tools",
-  "owner": { "name": "Martin8O" },
-  "description": "Small tools for Claude Code.",
+  "name": "claude-code-session-bar",
+  "owner": {
+    "name": "Martin8O"
+  },
+  "description": "Session Bar: a two-line bar above the Claude Code prompt with the session's vital figures.",
   "plugins": [
     {
       "name": "session-bar",

@@ -23,11 +23,11 @@ network request and stores nothing outside the session.
 ## Install
 
 ```
-/plugin install session-bar --marketplace Martin8O/claude-code-tools
+/plugin install session-bar --marketplace Martin8O/claude-code-session-bar
 ```
 
 To remove it: `claude plugin uninstall session-bar`.
 
 ## Support
 
-The tools are free. If one saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/martin8o).
+Session Bar is free. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/martin8o).

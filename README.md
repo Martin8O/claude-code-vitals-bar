@@ -1,15 +1,13 @@
-# claude-code-tools
+# Session Bar for Claude Code
 
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support_this_project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/martin8o)
 
-Free, privacy-first add-ons for [Claude Code](https://claude.com/claude-code). Each one installs on its own.
-
-## Session Bar
+A free, privacy-first bar above the [Claude Code](https://claude.com/claude-code) prompt that
+keeps the session's vital figures in view.
 
 ![Session Bar: a two-line bar of session figures in five aligned columns](docs/session-bar.png)
 
-A two-line bar above the prompt that keeps the session's vital figures in view,
-laid out as five columns, each top item centred over the one below:
+Five columns, each top item centred over the one below:
 
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -23,12 +21,12 @@ laid out as five columns, each top item centred over the one below:
 - Everything is read from what Claude Code already holds and from git on disk. The bar
   sends nothing anywhere and makes no network request.
 
-### Install
+## Install
 
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install session-bar --marketplace Martin8O/claude-code-tools
+/plugin install session-bar --marketplace Martin8O/claude-code-session-bar
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope shows the bar in every project).
@@ -36,13 +34,13 @@ Answer `y` to add the marketplace, then pick a scope (user scope shows the bar i
 From a shell:
 
 ```
-claude plugin install session-bar --marketplace Martin8O/claude-code-tools
+claude plugin install session-bar --marketplace Martin8O/claude-code-session-bar
 ```
 
 In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**
-with `Martin8O/claude-code-tools`, then **Add plugin**.
+with `Martin8O/claude-code-session-bar`, then **Add plugin**.
 
-### Remove
+## Remove
 
 ```
 claude plugin uninstall session-bar
@@ -50,7 +48,7 @@ claude plugin uninstall session-bar
 
 ## Support
 
-The tools are free. If one saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/martin8o).
+Session Bar is free. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/martin8o).
 
 ## License
 
