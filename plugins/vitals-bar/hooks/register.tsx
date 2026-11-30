@@ -321,7 +321,7 @@ export const register: Register = on => {
       </Box>
     )
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 18, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCost: 19 } as const
+    const W = { context: 18, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCache: 23 } as const
 
     // top line: who and where
     const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
@@ -429,27 +429,30 @@ export const register: Register = on => {
       </Box>
     )
     // As many columns as the band's width holds, decided by width alone, so the layout
-    // stays put while the figures change. When five do not fit, the cost joins the session
-    // time and the 7-day limit steps aside; narrower still, git and the cache go next.
+    // stays put while the figures change. Both plan limits always stay. When five columns
+    // do not fit, the limits stack in the last column, the session time and cost move above
+    // the cache, and the git line steps aside; narrower still, the cache column goes too.
     const GAP = 1
     const PAD = 1
     const room = e.props.bodyColumns ?? e.viewport?.columns ?? 200
     const needs = (widths: number[]): number =>
       widths.reduce((sum, w) => sum + fit(w), 0) + GAP * (widths.length - 1) + PAD * 2
     const timeCost = row(elapsed, t(C.muted, ' '), cost)
-    const all = [
-      column(W.context, project, ctxBar),
-      column(W.tokens, modelEffort, ctxTokens),
-      column(W.git, git, cache),
-      column(W.limitA, elapsed, limitA),
-      column(W.limitB, cost, limitB),
-    ]
+    const contextCol = column(W.context, project, ctxBar)
+    const tokensCol = column(W.tokens, modelEffort, ctxTokens)
+    const limitsCol = column(W.limitA, limitA, limitB)
     const columns =
       needs([W.context, W.tokens, W.git, W.limitA, W.limitB]) <= room
-        ? all
-        : needs([W.context, W.tokens, W.git, W.timeCost]) <= room
-          ? [all[0], all[1], all[2], column(W.timeCost, timeCost, limitA)]
-          : [all[0], all[1], column(W.timeCost, timeCost, limitA)]
+        ? [
+            contextCol,
+            tokensCol,
+            column(W.git, git, cache),
+            column(W.limitA, elapsed, limitA),
+            column(W.limitB, cost, limitB),
+          ]
+        : needs([W.context, W.tokens, W.timeCache, W.limitA]) <= room
+          ? [contextCol, tokensCol, column(W.timeCache, timeCost, cache), limitsCol]
+          : [contextCol, tokensCol, limitsCol]
     return (
       <Box
         flexDirection="row"

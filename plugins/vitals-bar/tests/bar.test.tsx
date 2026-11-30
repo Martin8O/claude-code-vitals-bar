@@ -190,18 +190,23 @@ describe('the vitals bar', () => {
       }
       const wide = await shown(140)
       expect(wide.count).toBe(5)
-      // four columns: the 7-day limit steps aside, the cost joins the session time
+      // both plan limits stay at every width
+      for (const band of [wide, await shown(100), await shown(80)]) {
+        expect(band.text).toContain('5h 23 %')
+        expect(band.text).toContain('7d 41 %')
+        expect(band.text).toContain('↻ 3d 4h')
+      }
+      // four columns: the limits stack, time and cost sit above the cache, git steps aside
       const mid = await shown(100)
       expect(mid.count).toBe(4)
-      expect(mid.text).not.toContain('7d')
+      expect(mid.text).not.toContain('⎇')
+      expect(mid.text).toContain('1h 12m')
       expect(mid.text).toContain('~$4.20')
-      expect(mid.text).toContain('5h 23 %')
       expect(mid.text).toContain('cache')
-      // three columns: git and the cache step aside too
+      // three columns: the cache column steps aside too
       const narrow = await shown(80)
       expect(narrow.count).toBe(3)
       expect(narrow.text).not.toContain('cache')
-      expect(narrow.text).toContain('~$4.20')
       expect(narrow.text).toContain('42 %')
     })
   }
