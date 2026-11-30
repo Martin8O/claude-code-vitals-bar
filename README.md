@@ -21,7 +21,7 @@ Five columns, each top item centred over the one below:
 - The cache column counts down until the prompt cache expires; once it is cold (✕) it shows how
   much the next prompt will write again.
 - Every figure has a fixed place: nothing shifts as numbers change, only the context bar fills.
-- Nothing is ever hidden: all five columns always show, about 94 characters wide, so they fit
+- Nothing is ever hidden: all five columns always show, about 92 characters wide, so they fit
   a narrow desktop window as well as a terminal.
 - The bar draws on its own dark ground, so it reads the same under a light or a dark theme.
 - **Uses zero tokens** and sends nothing anywhere: see [How it works](#how-it-works).

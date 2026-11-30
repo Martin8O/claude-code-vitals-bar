@@ -64,7 +64,7 @@ describe('the vitals bar', () => {
       const ui = await $.ui.mount({ ...BAR, surface })
       const text = plain((await ui.findAll({ type: 'Text' })).map(t => t.text).join(''))
       for (const figure of ['MY-PROJECT', 'Opus 5.5', 'xhigh', '⎇ main', '●3', '+120', '−40', '⏱ 1h 12m', '~$4.20',
-        '42%', '84k/200k', '~16 left', 'hit 96%', '5h 23% ↻ 2h 14m', '7d 41% ↻ 3d 4h']) {
+        '42%', '84k/200k', '~16 left', 'hit 96%', '5h 23% ↻ 2h14m', '7d 41% ↻ 3d4h']) {
         expect(text).toContain(figure)
       }
       expect(text).toMatch(/◷ 3:4\d/)
@@ -73,6 +73,8 @@ describe('the vitals bar', () => {
       // the desktop app drops a text that is only blank, so no separator may be a plain space
       const blanks = (await ui.findAll({ type: 'Text' })).filter(t => typeof t.text === 'string' && t.text.length > 0 && t.text.trim() === '' && !t.text.includes(' '))
       expect(blanks).toHaveLength(0)
+      // a divider between each two sections
+      expect(text.split('│')).toHaveLength(9)
       // one bar across the whole width, made of five columns of two items each
       const boxes = await ui.findAll({ type: 'Box' })
       const spread = boxes.filter(b => b.props.justifyContent === 'space-between' && b.props.width === '100%')
@@ -208,7 +210,7 @@ describe('the vitals bar', () => {
       for (const width of [140, 100, 80]) {
         const band = await shown(width)
         expect(band.columns).toHaveLength(5)
-        for (const figure of ['42%', '84k/200k', '⎇ main', 'cache', '1h 12m', '~$4.20', '5h 23%', '7d 41%', '↻ 3d 4h']) {
+        for (const figure of ['42%', '84k/200k', '⎇ main', 'cache', '1h 12m', '~$4.20', '5h 23%', '7d 41%', '↻ 3d4h']) {
           expect(band.text).toContain(figure)
         }
         // the five columns and the gaps between them fit a narrow window
@@ -225,6 +227,8 @@ describe('the vitals bar', () => {
     const colours = (await ui.findAll({ type: 'Text' }))
       .map(t => t.props.color)
       .filter((c): c is string => typeof c === 'string' && c.startsWith('#'))
+      // the dividers are meant to stay quiet, so they are not text to read
+      .filter(c => c !== '#3a3a46')
     expect(colours.length).toBeGreaterThan(10)
     const lum = (hex: string): number =>
       [1, 3, 5]

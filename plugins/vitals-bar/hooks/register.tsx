@@ -23,6 +23,8 @@ const C = {
   ok: '#34d399',
   warn: '#fbbf24',
   bad: '#f87171',
+  // the dividers between sections: quiet, only there to group
+  rule: '#3a3a46',
 } as const
 
 const EMPTY: BarView = {
@@ -119,7 +121,7 @@ const heat = (t: number): string => {
 }
 
 const barSvg = (percent: number): string => {
-  const w = 80
+  const w = 72
   const fill = Math.max(0, Math.min(w, Math.round((percent / 100) * w)))
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="8" viewBox="0 0 ${w} 8">` +
@@ -327,7 +329,7 @@ export const register: Register = on => {
       row(t(color, FS.repeat(Math.max(0, n - 1 - text.length))), icon(color, glyph, bold), t(color, text, bold))
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
     const lines = (n: number): string => (n < 1000 ? `${n}` : `${Math.round(n / 1000)}k`)
-    const W = { context: 15, tokens: 20, git: 22, limitA: 17, limitB: 17 } as const
+    const W = { context: 14, tokens: 20, git: 22, limitA: 16, limitB: 16 } as const
 
     // top line: who and where
     const project = t(C.violet, cut(v.project || '…', W.context), true)
@@ -354,13 +356,13 @@ export const register: Register = on => {
 
     // bottom line: context
     const pct = v.contextPercent ?? (v.contextTokens !== null ? Math.round((v.contextTokens / v.contextWindow) * 100) : null)
-    const cells = 10
+    const cells = 9
     let bar
     if (pct === null) {
       bar = t(C.muted, padR('context —', cells))
     } else if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
-      bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={80} height={8} />
+      bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={72} height={8} />
     } else {
       const full = Math.round((pct / 100) * cells)
       bar = (
@@ -421,19 +423,26 @@ export const register: Register = on => {
         t(C.muted, `${l.label} `),
         t(heat(l.percent / 100), padL(`${Math.round(l.percent)}%`, 4)),
         t(C.muted, FS),
-        unit(9, C.muted, '↻', l.resetsAt !== null ? ` ${until(l.resetsAt - now)}` : ' —'),
+        unit(8, C.muted, '↻', l.resetsAt !== null ? ` ${until(l.resetsAt - now).replace(' ', '')}` : ' —'),
       )
     const [firstLimit, secondLimit] = v.limits
     const limitA = firstLimit ? limit(firstLimit) : t(C.muted, padR('limits —', W.limitA))
     const limitB = secondLimit ? limit(secondLimit) : t(C.muted, padR('', W.limitB))
 
-    // Five columns of fixed width, both lines centred in each, so the two lines read as a
-    // table that never shifts. Always all five, nothing hidden: about 95 characters in all,
-    // so the bar fits a narrow desktop window as well as a terminal.
+    // Five columns of fixed width with a quiet divider between them, both lines centred in
+    // each, so the two lines read as a table that never shifts. Always all five, nothing
+    // hidden: about 92 characters in all, so the bar fits a narrow desktop window as well
+    // as a terminal.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
       <Box minWidth={width} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
+      </Box>
+    )
+    const divider = (
+      <Box width={1} flexShrink={0} flexDirection="column">
+        {t(C.rule, '│')}
+        {t(C.rule, '│')}
       </Box>
     )
     return (
@@ -442,14 +451,17 @@ export const register: Register = on => {
         flexWrap="nowrap"
         justifyContent="space-between"
         width="100%"
-        columnGap={1}
         backgroundColor={GROUND}
         overflow="hidden"
       >
         {column(W.context, project, ctxBar)}
+        {divider}
         {column(W.tokens, modelEffort, ctxTokens)}
+        {divider}
         {column(W.git, git, cache)}
+        {divider}
         {column(W.limitA, elapsed, limitA)}
+        {divider}
         {column(W.limitB, cost, limitB)}
       </Box>
     )
