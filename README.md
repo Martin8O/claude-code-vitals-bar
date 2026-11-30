@@ -21,6 +21,8 @@ Five columns, each top item centred over the one below:
 - The cache column counts down until the prompt cache expires; once it is cold it shows how
   much the next prompt will write again.
 - Every figure has a fixed place: nothing shifts as numbers change, only the context bar fills.
+- In a narrower window the 7-day limit steps aside and the cost moves next to the session time;
+  narrower still, the git and cache column steps aside too.
 - The bar draws on its own dark ground, so it reads the same under a light or a dark theme.
 - **Uses zero tokens** and sends nothing anywhere: see [How it works](#how-it-works).
 

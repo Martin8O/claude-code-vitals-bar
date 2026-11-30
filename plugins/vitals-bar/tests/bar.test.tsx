@@ -73,7 +73,7 @@ describe('the vitals bar', () => {
       expect(text).toContain('84k/200k')
       expect(text).toContain('~16 replies')
       expect(text).not.toContain('⚠')
-      expect(text).toMatch(/◷ 3:4\d \(5m\)/)
+      expect(text).toMatch(/◷ 3:4\d/)
       expect(text).toContain('hit 96 %')
       expect(text).toContain('5h 23 %')
       expect(text).toContain('↻ 2h 14m')
@@ -85,11 +85,9 @@ describe('the vitals bar', () => {
       expect(spread).toHaveLength(1)
       // its own dark ground keeps it readable under a light theme too
       expect(spread[0]?.props.backgroundColor).toBe('#141416')
-      const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'flex-start')
+      const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
       expect(columns).toHaveLength(5)
       for (const c of columns) expect(c.children).toHaveLength(2)
-      // the top item of each column sits centred over it
-      expect(boxes.filter(b => b.props.alignSelf === 'center')).toHaveLength(5)
       // each column pairs the expected items
       const colText = columns.map(c => c.text)
       expect(colText[0]).toContain('MY-PROJECT')
@@ -174,6 +172,37 @@ describe('the vitals bar', () => {
       expect(busy).toEqual(calm)
       // and every column has a fixed width in cells
       expect(calm.filter(w => typeof w === 'number').length).toBeGreaterThan(15)
+    })
+  }
+
+  // A narrower band shows fewer columns, decided by its width alone.
+  for (const surface of ['desktop', 'terminal'] as const) {
+    test(`fits a narrower band on ${surface}`, async ($, on) => {
+      const now = Date.now()
+      seed(on, base(now), now)
+      const shown = async (bodyColumns: number) => {
+        const ui = await $.ui.mount({ ...BAR, surface, props: { ...BAR.props, bodyColumns } })
+        const boxes = await ui.findAll({ type: 'Box' })
+        const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
+        const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
+        await ui.unmount()
+        return { count: columns.length, text }
+      }
+      const wide = await shown(140)
+      expect(wide.count).toBe(5)
+      // four columns: the 7-day limit steps aside, the cost joins the session time
+      const mid = await shown(100)
+      expect(mid.count).toBe(4)
+      expect(mid.text).not.toContain('7d')
+      expect(mid.text).toContain('~$4.20')
+      expect(mid.text).toContain('5h 23 %')
+      expect(mid.text).toContain('cache')
+      // three columns: git and the cache step aside too
+      const narrow = await shown(80)
+      expect(narrow.count).toBe(3)
+      expect(narrow.text).not.toContain('cache')
+      expect(narrow.text).toContain('~$4.20')
+      expect(narrow.text).toContain('42 %')
     })
   }
 

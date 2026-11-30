@@ -298,19 +298,21 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
 
     // Every piece has a fixed slot, so nothing shifts as the figures change: only the
-    // context bar's fill moves. Text is monospace on every surface, so a slot's width in
-    // cells is the width of its characters; what is longer is cut at the slot's end.
+    // context bar's fill moves. Widths are given in characters of monospace text; the
+    // desktop app draws a character a little wider than its layout cell, so there each
+    // width gets a small margin. What is longer than its slot is cut at the slot's end.
+    const fit = (chars: number): number => (e.surface === 'terminal' ? chars : Math.ceil(chars * 1.04))
     const justify = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
     const slot = (width: number, child: RenderChildren, align: keyof typeof justify = 'left') => (
-      <Box width={width} flexShrink={0} flexDirection="row" justifyContent={justify[align]} overflow="hidden">
+      <Box width={fit(width)} flexShrink={0} flexDirection="row" justifyContent={justify[align]} overflow="hidden">
         {child}
       </Box>
     )
     const t = (color: string, text: string, bold = false) =>
       bold ? (
-        <Text color={color} weight="bold" mono tabular wrap="truncate-end">{text}</Text>
+        <Text color={color} weight="bold" mono tabular wrap="clip">{text}</Text>
       ) : (
-        <Text color={color} mono tabular wrap="truncate-end">{text}</Text>
+        <Text color={color} mono tabular wrap="clip">{text}</Text>
       )
     const row = (...children: RenderChildren[]) => (
       <Box flexDirection="row" flexShrink={0}>
@@ -318,7 +320,7 @@ export const register: Register = on => {
       </Box>
     )
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 20, tokens: 22, git: 30, limitA: 18, limitB: 18 } as const
+    const W = { context: 18, tokens: 21, git: 28, limitA: 17, limitB: 17, timeCost: 19 } as const
 
     // top line: who and where
     const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
@@ -333,16 +335,16 @@ export const register: Register = on => {
             slot(2, t(C.teal, '⎇')),
             slot(10, t(C.teal, cut(v.branch, 10))),
             slot(4, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓'), 'right'),
-            slot(7, t(C.ok, `+${v.linesAdded}`), 'right'),
-            slot(7, t(C.bad, `−${v.linesRemoved}`), 'right'),
+            slot(6, t(C.ok, `+${v.linesAdded}`), 'right'),
+            slot(6, t(C.bad, `−${v.linesRemoved}`), 'right'),
           )
         : slot(W.git, t(C.muted, 'no git'), 'center')
-    const elapsed = slot(10, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
+    const elapsed = slot(9, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
     const cost = slot(9, t(C.text, v.costUsd !== null ? `~$${v.costUsd.toFixed(2)}` : '$ —'))
 
     // bottom line: context
     const pct = v.contextPercent ?? (v.contextTokens !== null ? Math.round((v.contextTokens / v.contextWindow) * 100) : null)
-    const cells = 14
+    const cells = 12
     let bar
     if (pct === null) {
       bar = t(C.muted, 'context —')
@@ -378,7 +380,7 @@ export const register: Register = on => {
     const ctxTokens = row(
       slot(9, t(C.text, v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—'), 'right'),
       t(C.muted, ' '),
-      slot(12, hint),
+      slot(11, hint),
     )
 
     // bottom line: prompt cache
@@ -392,12 +394,12 @@ export const register: Register = on => {
       const leftMs = v.cacheAt + ttlMs - now
       state =
         leftMs > 0
-          ? row(t(leftMs < 60_000 ? C.warn : C.teal, `◷ ${mmss(leftMs)}`), t(C.muted, ` (${v.cacheTtl})`))
+          ? row(t(leftMs < 60_000 ? C.warn : C.teal, `◷ ${mmss(leftMs)}`))
           : row(t(C.bad, 'cold'), t(C.muted, ` ~${kTokens(v.lastPrompt)}`))
     }
     const cache = row(
       t(C.muted, 'cache '),
-      slot(13, state),
+      slot(11, state),
       t(C.muted, ' hit '),
       slot(5, t(C.text, hit !== null ? `${hit} %` : '—'), 'right'),
     )
@@ -408,36 +410,55 @@ export const register: Register = on => {
         slot(3, t(C.muted, `${l.label} `)),
         slot(5, t(heat(l.percent / 100), `${Math.round(l.percent)} %`), 'right'),
         t(C.muted, ' ↻ '),
-        slot(7, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
+        slot(6, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
       )
     const [firstLimit, secondLimit] = v.limits
     const limitA = firstLimit ? limit(firstLimit) : slot(W.limitA, t(C.muted, 'limits —'))
     const limitB = secondLimit ? limit(secondLimit) : slot(W.limitB, t(C.muted, ' '))
 
-    // Five columns of fixed width, so the two lines read as a table that never shifts:
-    // each bottom item starts at its column's left edge, its top item sits centred over it.
+    // Fixed-width columns, so the two lines read as a table that never shifts: both items
+    // sit centred in their column, and since each is built of fixed slots, centring them
+    // never moves anything as the figures change.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box width={width} flexShrink={0} flexDirection="column" alignItems="flex-start" overflow="hidden">
-        <Box alignSelf="center">{top}</Box>
+      <Box width={fit(width)} flexShrink={0} flexDirection="column" alignItems="center" overflow="hidden">
+        {top}
         {bottom}
       </Box>
     )
+    // As many columns as the band's width holds, decided by width alone, so the layout
+    // stays put while the figures change. When five do not fit, the cost joins the session
+    // time and the 7-day limit steps aside; narrower still, git and the cache go next.
+    const GAP = 1
+    const PAD = 1
+    const room = e.props.bodyColumns ?? e.viewport?.columns ?? 200
+    const needs = (widths: number[]): number =>
+      widths.reduce((sum, w) => sum + fit(w), 0) + GAP * (widths.length - 1) + PAD * 2
+    const timeCost = row(elapsed, t(C.muted, ' '), cost)
+    const all = [
+      column(W.context, project, ctxBar),
+      column(W.tokens, modelEffort, ctxTokens),
+      column(W.git, git, cache),
+      column(W.limitA, elapsed, limitA),
+      column(W.limitB, cost, limitB),
+    ]
+    const columns =
+      needs([W.context, W.tokens, W.git, W.limitA, W.limitB]) <= room
+        ? all
+        : needs([W.context, W.tokens, W.git, W.timeCost]) <= room
+          ? [all[0], all[1], all[2], column(W.timeCost, timeCost, limitA)]
+          : [all[0], all[1], column(W.timeCost, timeCost, limitA)]
     return (
       <Box
         flexDirection="row"
         flexWrap="nowrap"
         justifyContent="space-between"
         width="100%"
-        columnGap={2}
-        paddingX={1}
+        columnGap={GAP}
+        paddingX={PAD}
         backgroundColor={GROUND}
         overflow="hidden"
       >
-        {column(W.context, project, ctxBar)}
-        {column(W.tokens, modelEffort, ctxTokens)}
-        {column(W.git, git, cache)}
-        {column(W.limitA, elapsed, limitA)}
-        {column(W.limitB, cost, limitB)}
+        {columns}
       </Box>
     )
   })
