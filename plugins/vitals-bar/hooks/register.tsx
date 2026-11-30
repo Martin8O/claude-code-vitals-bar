@@ -321,7 +321,7 @@ export const register: Register = on => {
       </Box>
     )
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 18, tokens: 21, git: 28, limitA: 17, limitB: 17, timeCost: 19 } as const
+    const W = { context: 18, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCost: 19 } as const
 
     // top line: who and where
     const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
@@ -334,10 +334,13 @@ export const register: Register = on => {
       v.branch !== null
         ? row(
             slot(2, t(C.teal, '⎇')),
-            slot(10, t(C.teal, cut(v.branch, 10))),
-            slot(4, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓'), 'right'),
-            slot(6, t(C.ok, `+${v.linesAdded}`), 'right'),
-            slot(6, t(C.bad, `−${v.linesRemoved}`), 'right'),
+            slot(8, t(C.teal, cut(v.branch, 8))),
+            t(C.muted, ' '),
+            slot(3, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓')),
+            t(C.muted, ' '),
+            slot(5, t(C.ok, `+${v.linesAdded}`)),
+            t(C.muted, ' '),
+            slot(5, t(C.bad, `−${v.linesRemoved}`)),
           )
         : slot(W.git, t(C.muted, 'no git'), 'center')
     const elapsed = slot(9, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
@@ -377,7 +380,7 @@ export const register: Register = on => {
         ? t(pct >= 90 ? C.bad : C.warn, '⚠ /compact', true)
         : left !== null
           ? t(C.muted, `~${Math.min(left, 99)}${left > 99 ? '+' : ''} ${left === 1 ? 'reply' : 'replies'}`)
-          : t(C.muted, '')
+          : t(C.muted, '— replies')
     const ctxTokens = row(
       slot(9, t(C.text, v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—'), 'right'),
       t(C.muted, ' '),
@@ -396,20 +399,20 @@ export const register: Register = on => {
       state =
         leftMs > 0
           ? row(t(leftMs < 60_000 ? C.warn : C.teal, `◷ ${mmss(leftMs)}`))
-          : row(t(C.bad, 'cold'), t(C.muted, ` ~${kTokens(v.lastPrompt)}`))
+          : row(t(C.bad, `✕ ~${kTokens(v.lastPrompt)}`))
     }
     const cache = row(
       t(C.muted, 'cache '),
-      slot(11, state),
+      slot(7, state),
       t(C.muted, ' hit '),
-      slot(5, t(C.text, hit !== null ? `${hit} %` : '—'), 'right'),
+      slot(5, t(C.text, hit !== null ? `${hit} %` : '—')),
     )
 
     // bottom line: plan limits, the first two windows (5h and 7d)
     const limit = (l: BarLimit) =>
       row(
         slot(3, t(C.muted, `${l.label} `)),
-        slot(5, t(heat(l.percent / 100), `${Math.round(l.percent)} %`), 'right'),
+        slot(5, t(heat(l.percent / 100), `${Math.round(l.percent)} %`)),
         t(C.muted, ' ↻ '),
         slot(6, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
       )

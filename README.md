@@ -18,7 +18,7 @@ Five columns, each top item centred over the one below:
 
 - Context turns yellow, then red as it fills; from 80 % a `/compact` warning takes the place
   of the replies-left estimate.
-- The cache column counts down until the prompt cache expires; once it is cold it shows how
+- The cache column counts down until the prompt cache expires; once it is cold (✕) it shows how
   much the next prompt will write again.
 - Every figure has a fixed place: nothing shifts as numbers change, only the context bar fills.
 - In a narrower window the 7-day limit steps aside and the cost moves next to the session time;

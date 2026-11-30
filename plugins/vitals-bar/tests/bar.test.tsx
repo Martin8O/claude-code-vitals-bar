@@ -113,7 +113,7 @@ describe('the vitals bar', () => {
     expect(text).toContain('85 %')
     expect(text).toContain('⚠ /compact')
     expect(text).not.toContain('replies')
-    expect(text).toContain('cold ~84k')
+    expect(text).toContain('✕ ~84k')
     await ui.unmount()
   })
 
