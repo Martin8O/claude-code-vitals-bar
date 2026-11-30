@@ -117,6 +117,15 @@ describe('the vitals bar', () => {
     await ui.unmount()
   })
 
+  test('pads a one-digit context percent in front, so the line keeps its width', async ($, on) => {
+    const now = Date.now()
+    seed(on, { ...base(now), contextTokens: 16_000, contextPercent: 8 }, now)
+    const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+    const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
+    expect(text).toContain(' 8 %')
+    await ui.unmount()
+  })
+
   test('says reply, not replies, when one is left', async ($, on) => {
     const now = Date.now()
     seed(on, { ...base(now), contextTokens: 150_000, contextPercent: 75, perAnswer: 30_000 }, now)

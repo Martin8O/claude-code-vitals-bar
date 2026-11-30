@@ -321,7 +321,7 @@ export const register: Register = on => {
       </Box>
     )
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 18, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCache: 23 } as const
+    const W = { context: 17, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCache: 23 } as const
 
     // top line: who and where
     const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
@@ -367,7 +367,9 @@ export const register: Register = on => {
     const ctxBar = row(
       slot(cells, bar),
       t(C.muted, ' '),
-      slot(5, pct !== null ? t(heat(pct / 100), `${pct} %`, true) : t(C.muted, '')),
+      // two digits wide, a one-digit figure padded with a figure space in front, so the line
+      // fills its column and the project name above sits over its middle
+      slot(4, pct !== null ? t(heat(pct / 100), `${String(pct).padStart(2, ' ')} %`, true) : t(C.muted, '')),
     )
     const left =
       v.perAnswer && v.contextTokens !== null
