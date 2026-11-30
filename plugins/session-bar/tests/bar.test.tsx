@@ -108,10 +108,12 @@ describe('the session bar', () => {
 
   test('warns at 80 % and reports a cold cache', async ($, on) => {
     const now = Date.now()
-    seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, cacheAt: now - 6 * 60_000 }, now)
+    seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, perAnswer: 30_000, cacheAt: now - 6 * 60_000 }, now)
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
     expect(text).toContain('85 %')
+    expect(text).toContain('~1 reply')
+    expect(text).not.toContain('~1 replies')
     expect(text).toContain('consider /compact')
     expect(text).toContain('cache expired')
     expect(text).toContain('next prompt rewrites ~84k')

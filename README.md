@@ -5,7 +5,9 @@
 A free, privacy-first bar above the [Claude Code](https://claude.com/claude-code) prompt that
 keeps the session's vital figures in view.
 
-![Session Bar: a two-line bar of session figures in five aligned columns](docs/session-bar.png)
+![Session Bar in a sample session: the context fills, the cache counts down and expires, limits climb](docs/session-bar.gif)
+
+<sub>A sped-up sample session with made-up figures.</sub>
 
 Five columns, each top item centred over the one below:
 

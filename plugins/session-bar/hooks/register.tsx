@@ -361,7 +361,7 @@ export const register: Register = on => {
         ) : (
           <Text color={C.muted}>—</Text>
         )}
-        {left !== null && <Text color={C.muted}>{`~${left} replies`}</Text>}
+        {left !== null && <Text color={C.muted}>{`~${left} ${left === 1 ? 'reply' : 'replies'}`}</Text>}
         {pct !== null && pct >= 80 && <Text color={pct >= 90 ? C.bad : C.warn} weight="bold">⚠ consider /compact</Text>}
       </Box>
     )
