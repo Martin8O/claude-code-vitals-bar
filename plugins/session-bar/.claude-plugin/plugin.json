@@ -1,0 +1,7 @@
+{
+  "name": "session-bar",
+  "version": "1.0.0",
+  "description": "A two-line bar above the prompt: project, model, effort, git changes, session time, cost, context fill, prompt cache and plan limits, in five aligned columns.",
+  "author": { "name": "Martin8O" },
+  "types": "./types/index.d.ts"
+}

@@ -1,19 +1,19 @@
 import { describe, expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
-import type { BandView } from '../types'
+import type { BarView } from '../types'
 
-// Seeds the band's state from beneath every plugin, as an earlier session left it.
-const seed = (on: On, view: BandView, tick: number): void => {
+// Seeds the bar's state from beneath every plugin, as an earlier session left it.
+const seed = (on: On, view: BarView, tick: number): void => {
   on('state.get', ($, e, next) =>
-    e.plugin === 'session-band' && e.key === 'view'
+    e.plugin === 'session-bar' && e.key === 'view'
       ? { value: { value: view, version: 1 } }
-      : e.plugin === 'session-band' && e.key === 'tick'
+      : e.plugin === 'session-bar' && e.key === 'tick'
         ? { value: { value: tick, version: 1 } }
         : next(e),
   )
 }
 
-const base = (now: number): BandView => ({
+const base = (now: number): BarView => ({
   project: 'MY-PROJECT',
   model: 'Opus 5.5',
   effort: 'xhigh',
@@ -39,8 +39,8 @@ const base = (now: number): BandView => ({
   ],
 })
 
-const BAND = {
-  plugin: 'session-band',
+const BAR = {
+  plugin: 'session-bar',
   component: 'AbovePrompt' as const,
   props: {
     hasSurvey: false,
@@ -53,12 +53,12 @@ const BAND = {
   },
 }
 
-describe('the session band', () => {
+describe('the session bar', () => {
   for (const surface of ['desktop', 'terminal'] as const) {
     test(`shows both lines on ${surface}`, async ($, on) => {
       const now = Date.now()
       seed(on, base(now), now)
-      const ui = await $.ui.mount({ ...BAND, surface })
+      const ui = await $.ui.mount({ ...BAR, surface })
       const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
       expect(text).toContain('MY-PROJECT')
       expect(text).toContain('Opus 5.5')
@@ -78,8 +78,7 @@ describe('the session band', () => {
       expect(text).toContain('↻ 2h 14m')
       expect(text).toContain('7d 41 %')
       expect(text).not.toContain('/compact')
-      // one band across the whole width, made of five columns of two items each,
-      // so the top and bottom items share a left edge
+      // one bar across the whole width, made of five columns of two items each
       const boxes = await ui.findAll({ type: 'Box' })
       const spread = boxes.filter(b => b.props.justifyContent === 'space-between' && b.props.width === '100%')
       expect(spread).toHaveLength(1)
@@ -88,6 +87,8 @@ describe('the session band', () => {
       const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'flex-start')
       expect(columns).toHaveLength(5)
       for (const c of columns) expect(c.children).toHaveLength(2)
+      // the top item of each column sits centred over it
+      expect(boxes.filter(b => b.props.alignSelf === 'center')).toHaveLength(5)
       // each column pairs the expected items
       const colText = columns.map(c => c.text)
       expect(colText[0]).toContain('MY-PROJECT')
@@ -108,7 +109,7 @@ describe('the session band', () => {
   test('warns at 80 % and reports a cold cache', async ($, on) => {
     const now = Date.now()
     seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, cacheAt: now - 6 * 60_000 }, now)
-    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
     expect(text).toContain('85 %')
     expect(text).toContain('consider /compact')
@@ -117,10 +118,10 @@ describe('the session band', () => {
     await ui.unmount()
   })
 
-  test('keeps every colour of the band readable, none white', async ($, on) => {
+  test('keeps every colour of the bar readable, none white', async ($, on) => {
     const now = Date.now()
     seed(on, { ...base(now), contextPercent: 95, contextTokens: 190_000 }, now)
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const ui = await $.ui.mount({ ...BAR, surface: 'terminal' })
     const colours = (await ui.findAll({ type: 'Text' }))
       .map(t => t.props.color)
       .filter((c): c is string => typeof c === 'string' && c.startsWith('#'))

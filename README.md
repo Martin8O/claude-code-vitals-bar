@@ -2,10 +2,12 @@
 
 Small tools for [Claude Code](https://claude.com/claude-code).
 
-## session-band
+## Session Bar
 
-A two-line band above the prompt that keeps the session's vital figures in view,
-laid out as five aligned columns:
+![Session Bar: a two-line bar of session figures in five aligned columns](docs/session-bar.png)
+
+A two-line bar above the prompt that keeps the session's vital figures in view,
+laid out as five columns, each top item centred over the one below:
 
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -15,8 +17,8 @@ laid out as five aligned columns:
 - Context turns yellow, then red as it fills, and suggests `/compact` from 80 %.
 - The cache column counts down until the prompt cache expires and says how much the
   next prompt would write again once it has.
-- The band draws on its own dark ground, so it reads the same under a light or a dark theme.
-- Everything is read from what Claude Code already holds and from git on disk. The band
+- The bar draws on its own dark ground, so it reads the same under a light or a dark theme.
+- Everything is read from what Claude Code already holds and from git on disk. The bar
   sends nothing anywhere and makes no network request.
 
 ### Install
@@ -24,15 +26,15 @@ laid out as five aligned columns:
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install session-band --marketplace Martin8O/claude-tools
+/plugin install session-bar --marketplace Martin8O/claude-tools
 ```
 
-Answer `y` to add the marketplace, then pick a scope (user scope shows the band in every project).
+Answer `y` to add the marketplace, then pick a scope (user scope shows the bar in every project).
 
 From a shell:
 
 ```
-claude plugin install session-band --marketplace Martin8O/claude-tools
+claude plugin install session-bar --marketplace Martin8O/claude-tools
 ```
 
 In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**
@@ -41,7 +43,7 @@ with `Martin8O/claude-tools`, then **Add plugin**.
 ### Remove
 
 ```
-claude plugin uninstall session-band
+claude plugin uninstall session-bar
 ```
 
 ## License

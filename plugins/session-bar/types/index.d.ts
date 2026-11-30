@@ -1,6 +1,6 @@
-// The session band's state contract: what it reads while drawing.
+// The session bar's state contract: what it reads while drawing.
 
-export type BandLimit = {
+export type BarLimit = {
   /** `5h`, `7d`, or the engine's own name for another window. */
   label: string
   /** 0 to 100. */
@@ -9,7 +9,7 @@ export type BandLimit = {
   resetsAt: number | null
 }
 
-export type BandView = {
+export type BarView = {
   project: string
   model: string
   effort: string
@@ -32,13 +32,13 @@ export type BandView = {
   cacheUncached: number
   /** The last request's whole prompt: what a cold cache writes again. */
   lastPrompt: number
-  limits: BandLimit[]
+  limits: BarLimit[]
 }
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-band': {
-      view: BandView
+    'session-bar': {
+      view: BarView
       tick: number
     }
   }

@@ -1,4 +1,4 @@
-// session-band: a two-line band above the prompt with the session's vital figures,
+// session-bar: a two-line bar above the prompt with the session's vital figures,
 // laid out as five aligned columns.
 //
 // Everything here is read from what the engine already holds (usage figures,
@@ -7,13 +7,13 @@
 
 import type { EngineInterface, Register, RenderChildren, SessionUsage, SessionRateLimit } from 'claude-code'
 import { atom, read, update } from 'claude-code'
-import type { BandLimit, BandView } from '../types'
+import type { BarLimit, BarView } from '../types'
 
-// The band draws on its own dark ground, so it reads the same under a light or a
+// The bar draws on its own dark ground, so it reads the same under a light or a
 // dark theme. Very dark grey rather than black: pure black under light text glares.
 const GROUND = '#141416'
 
-// The band's colours: violet and teal accents, soft white text, clear status hues.
+// The bar's colours: violet and teal accents, soft white text, clear status hues.
 const C = {
   violet: '#c4b5fd',
   violetDeep: '#a78bfa',
@@ -25,7 +25,7 @@ const C = {
   bad: '#f87171',
 } as const
 
-const EMPTY: BandView = {
+const EMPTY: BarView = {
   project: '',
   model: '',
   effort: '',
@@ -48,12 +48,12 @@ const EMPTY: BandView = {
   limits: [],
 }
 
-const viewAtom = atom({ plugin: 'session-band', key: 'view' } as const, EMPTY)
-const tickAtom = atom({ plugin: 'session-band', key: 'tick' } as const, 0)
+const viewAtom = atom({ plugin: 'session-bar', key: 'view' } as const, EMPTY)
+const tickAtom = atom({ plugin: 'session-bar', key: 'tick' } as const, 0)
 
 // ---- module state (starts over on a reload; the atoms keep the last view) ----
 
-let view: BandView = { ...EMPTY }
+let view: BarView = { ...EMPTY }
 let root = ''
 let lastTurnTokens: number | null = null
 const growth: number[] = []
@@ -62,7 +62,7 @@ let gitAt = 0
 let ticker: { cancel: () => void } | null = null
 let ticks = 0
 
-const publish = ($: EngineInterface, patch: Partial<BandView>): Promise<unknown> => {
+const publish = ($: EngineInterface, patch: Partial<BarView>): Promise<unknown> => {
   view = { ...view, ...patch }
   const next = view
   return update($, viewAtom, () => next).catch(() => undefined)
@@ -100,7 +100,7 @@ const prettyModel = (id: string): string => {
 const limitLabel = (kind: string): string =>
   kind === 'five_hour' ? '5h' : kind === 'seven_day' ? '7d' : kind.replace(/_/g, ' ')
 
-const toLimits = (list: readonly SessionRateLimit[]): BandLimit[] =>
+const toLimits = (list: readonly SessionRateLimit[]): BarLimit[] =>
   list.map(l => ({
     label: limitLabel(l.kind),
     percent: l.percentUsed,
@@ -185,7 +185,7 @@ const refreshGit = async ($: EngineInterface, force = false): Promise<void> => {
     }
     await publish($, { branch: branch || null, dirtyFiles: lines.length, linesAdded: added, linesRemoved: removed })
   } catch {
-    // git missing or too slow: the band just shows no branch
+    // git missing or too slow: the bar just shows no branch
   } finally {
     gitBusy = false
   }
@@ -220,7 +220,7 @@ export const register: Register = on => {
       lastTurnTokens = u.context.tokens ?? null
       await update($, tickAtom, () => Date.now())
     } catch {
-      // keep whatever the band already had
+      // keep whatever the bar already had
     }
     startTicker($)
     void refreshGit($, true).catch(() => undefined)
@@ -393,7 +393,7 @@ export const register: Register = on => {
     }
 
     // bottom line: plan limits, one group each; a rare third window joins the last column
-    const limit = (l: BandLimit) => (
+    const limit = (l: BarLimit) => (
       <Text>
         <Text color={C.muted}>{`${l.label} `}</Text>
         <Text color={heat(l.percent / 100)} tabular>{`${Math.round(l.percent)} %`}</Text>
@@ -408,11 +408,12 @@ export const register: Register = on => {
       <Text color={C.muted}> </Text>
     )
 
-    // Five columns, each a top and a bottom item sharing one left edge, so the two
-    // lines read as a table. Nothing wraps: what does not fit is cut at the end.
+    // Five columns, so the two lines read as a table: each bottom item starts at the
+    // column's left edge and its top item sits centred over it. Nothing wraps: what
+    // does not fit is cut at the end.
     const column = (top: RenderChildren, bottom: RenderChildren) => (
       <Box flexDirection="column" alignItems="flex-start" flexShrink={1} overflow="hidden">
-        {top}
+        <Box alignSelf="center">{top}</Box>
         {bottom}
       </Box>
     )

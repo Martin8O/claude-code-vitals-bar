@@ -4,9 +4,9 @@
   "description": "Small tools for Claude Code.",
   "plugins": [
     {
-      "name": "session-band",
-      "source": "./plugins/session-band",
-      "description": "A two-line band above the prompt with the session's vital figures in five aligned columns."
+      "name": "session-bar",
+      "source": "./plugins/session-bar",
+      "description": "A two-line bar above the prompt with the session's vital figures in five aligned columns."
     }
   ]
 }
