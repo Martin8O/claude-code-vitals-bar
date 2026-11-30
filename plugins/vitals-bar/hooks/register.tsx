@@ -119,7 +119,7 @@ const heat = (t: number): string => {
 }
 
 const barSvg = (percent: number): string => {
-  const w = 96
+  const w = 80
   const fill = Math.max(0, Math.min(w, Math.round((percent / 100) * w)))
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="8" viewBox="0 0 ${w} 8">` +
@@ -298,14 +298,13 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
 
     // Every piece has a fixed slot, so nothing shifts as the figures change: only the
-    // context bar's fill moves. Widths are given in characters of monospace text; the
-    // desktop app draws a character a little wider than its layout cell, so there each
-    // width gets a small margin. A slot's width is a minimum: should a text ever be wider,
-    // the slot widens a little rather than cutting the text off.
-    const fit = (chars: number): number => (e.surface === 'terminal' ? chars : Math.ceil(chars * 1.04))
+    // context bar's fill moves. Widths are given in characters of monospace text, and a
+    // slot's width is a minimum: where a surface draws a character a little wider than its
+    // layout cell (the desktop app does), the slot widens a little rather than cutting the
+    // text off.
     const justify = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
     const slot = (width: number, child: RenderChildren, align: keyof typeof justify = 'left') => (
-      <Box minWidth={fit(width)} flexShrink={0} flexDirection="row" justifyContent={justify[align]}>
+      <Box minWidth={width} flexShrink={0} flexDirection="row" justifyContent={justify[align]}>
         {child}
       </Box>
     )
@@ -321,7 +320,7 @@ export const register: Register = on => {
       </Box>
     )
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 17, tokens: 21, git: 26, limitA: 17, limitB: 17, timeCache: 23 } as const
+    const W = { context: 15, tokens: 20, git: 23, limitA: 16, limitB: 16 } as const
 
     // top line: who and where
     const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
@@ -333,13 +332,13 @@ export const register: Register = on => {
     const git =
       v.branch !== null
         ? row(
-            slot(10, t(C.teal, `⎇ ${cut(v.branch, 8)}`)),
+            slot(8, t(C.teal, `⎇ ${cut(v.branch, 6)}`)),
             t(C.muted, ' '),
             slot(3, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓')),
             t(C.muted, ' '),
-            slot(5, t(C.ok, `+${v.linesAdded}`)),
+            slot(4, t(C.ok, `+${v.linesAdded}`)),
             t(C.muted, ' '),
-            slot(5, t(C.bad, `−${v.linesRemoved}`)),
+            slot(4, t(C.bad, `−${v.linesRemoved}`)),
           )
         : slot(W.git, t(C.muted, 'no git'), 'center')
     const elapsed = slot(9, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
@@ -347,13 +346,13 @@ export const register: Register = on => {
 
     // bottom line: context
     const pct = v.contextPercent ?? (v.contextTokens !== null ? Math.round((v.contextTokens / v.contextWindow) * 100) : null)
-    const cells = 12
+    const cells = 10
     let bar
     if (pct === null) {
       bar = t(C.muted, 'context —')
     } else if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
-      bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={96} height={8} />
+      bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={80} height={8} />
     } else {
       const full = Math.round((pct / 100) * cells)
       bar = (
@@ -380,12 +379,12 @@ export const register: Register = on => {
       pct !== null && pct >= 80
         ? t(pct >= 90 ? C.bad : C.warn, '⚠ /compact', true)
         : left !== null
-          ? t(C.muted, `~${Math.min(left, 99)}${left > 99 ? '+' : ''} ${left === 1 ? 'reply' : 'replies'}`)
-          : t(C.muted, '— replies')
+          ? t(C.muted, `~${Math.min(left, 99)}${left > 99 ? '+' : ''} left`)
+          : t(C.muted, '— left')
     const ctxTokens = row(
       slot(9, t(C.text, v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—'), 'right'),
       t(C.muted, ' '),
-      slot(11, hint),
+      slot(10, hint),
     )
 
     // bottom line: prompt cache
@@ -413,7 +412,7 @@ export const register: Register = on => {
     const limit = (l: BarLimit) =>
       row(
         slot(3, t(C.muted, `${l.label} `)),
-        slot(5, t(heat(l.percent / 100), `${Math.round(l.percent)} %`)),
+        slot(4, t(heat(l.percent / 100), `${Math.round(l.percent)} %`)),
         t(C.muted, ' ↻ '),
         slot(6, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
       )
@@ -425,48 +424,28 @@ export const register: Register = on => {
     // sit centred in their column, and since each is built of fixed slots, centring them
     // never moves anything as the figures change.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box minWidth={fit(width)} flexShrink={0} flexDirection="column" alignItems="center">
+      <Box minWidth={width} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
       </Box>
     )
-    // As many columns as the band's width holds, decided by width alone, so the layout
-    // stays put while the figures change. Both plan limits always stay. When five columns
-    // do not fit, the limits stack in the last column, the session time and cost move above
-    // the cache, and the git line steps aside; narrower still, the cache column goes too.
-    const GAP = 1
-    const PAD = 1
-    const room = e.props.bodyColumns ?? e.viewport?.columns ?? 200
-    const needs = (widths: number[]): number =>
-      widths.reduce((sum, w) => sum + fit(w), 0) + GAP * (widths.length - 1) + PAD * 2
-    const timeCost = row(elapsed, t(C.muted, ' '), cost)
-    const contextCol = column(W.context, project, ctxBar)
-    const tokensCol = column(W.tokens, modelEffort, ctxTokens)
-    const limitsCol = column(W.limitA, limitA, limitB)
-    const columns =
-      needs([W.context, W.tokens, W.git, W.limitA, W.limitB]) <= room
-        ? [
-            contextCol,
-            tokensCol,
-            column(W.git, git, cache),
-            column(W.limitA, elapsed, limitA),
-            column(W.limitB, cost, limitB),
-          ]
-        : needs([W.context, W.tokens, W.timeCache, W.limitA]) <= room
-          ? [contextCol, tokensCol, column(W.timeCache, timeCost, cache), limitsCol]
-          : [contextCol, tokensCol, limitsCol]
+    // Always all five columns, nothing hidden: about 94 characters in all, so the bar fits a
+    // narrow desktop window as well as a terminal. Any room left over goes between columns.
     return (
       <Box
         flexDirection="row"
         flexWrap="nowrap"
         justifyContent="space-between"
         width="100%"
-        columnGap={GAP}
-        paddingX={PAD}
+        columnGap={1}
         backgroundColor={GROUND}
         overflow="hidden"
       >
-        {columns}
+        {column(W.context, project, ctxBar)}
+        {column(W.tokens, modelEffort, ctxTokens)}
+        {column(W.git, git, cache)}
+        {column(W.limitA, elapsed, limitA)}
+        {column(W.limitB, cost, limitB)}
       </Box>
     )
   })

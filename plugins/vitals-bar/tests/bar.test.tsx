@@ -71,7 +71,7 @@ describe('the vitals bar', () => {
       expect(text).toContain('~$4.20')
       expect(text).toContain('42 %')
       expect(text).toContain('84k/200k')
-      expect(text).toContain('~16 replies')
+      expect(text).toContain('~16 left')
       expect(text).not.toContain('⚠')
       expect(text).toMatch(/◷ 3:4\d/)
       expect(text).toContain('hit 96 %')
@@ -105,14 +105,14 @@ describe('the vitals bar', () => {
     })
   }
 
-  test('warns at 80 % in place of the replies estimate and reports a cold cache', async ($, on) => {
+  test('warns at 80 % in place of the replies-left estimate and reports a cold cache', async ($, on) => {
     const now = Date.now()
     seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, cacheAt: now - 6 * 60_000 }, now)
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
     expect(text).toContain('85 %')
     expect(text).toContain('⚠ /compact')
-    expect(text).not.toContain('replies')
+    expect(text).not.toContain(' left')
     expect(text).toContain('✕ ~84k')
     await ui.unmount()
   })
@@ -123,16 +123,6 @@ describe('the vitals bar', () => {
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
     expect(text).toContain(' 8 %')
-    await ui.unmount()
-  })
-
-  test('says reply, not replies, when one is left', async ($, on) => {
-    const now = Date.now()
-    seed(on, { ...base(now), contextTokens: 150_000, contextPercent: 75, perAnswer: 30_000 }, now)
-    const ui = await $.ui.mount({ ...BAR, surface: 'terminal' })
-    const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
-    expect(text).toContain('~1 reply')
-    expect(text).not.toContain('~1 replies')
     await ui.unmount()
   })
 
@@ -184,9 +174,9 @@ describe('the vitals bar', () => {
     })
   }
 
-  // A narrower band shows fewer columns, decided by its width alone.
+  // Nothing is ever hidden: all five columns at any width, and they fit a narrow window.
   for (const surface of ['desktop', 'terminal'] as const) {
-    test(`fits a narrower band on ${surface}`, async ($, on) => {
+    test(`shows every column at any width on ${surface}`, async ($, on) => {
       const now = Date.now()
       seed(on, base(now), now)
       const shown = async (bodyColumns: number) => {
@@ -197,26 +187,24 @@ describe('the vitals bar', () => {
         await ui.unmount()
         return { count: columns.length, text }
       }
-      const wide = await shown(140)
-      expect(wide.count).toBe(5)
-      // both plan limits stay at every width
-      for (const band of [wide, await shown(100), await shown(80)]) {
-        expect(band.text).toContain('5h 23 %')
-        expect(band.text).toContain('7d 41 %')
-        expect(band.text).toContain('↻ 3d 4h')
+      for (const width of [140, 100, 80]) {
+        const band = await shown(width)
+        expect(band.count).toBe(5)
+        for (const figure of ['42 %', '84k/200k', '⎇ main', 'cache', '1h 12m', '~$4.20', '5h 23 %', '7d 41 %', '↻ 3d 4h']) {
+          expect(band.text).toContain(figure)
+        }
       }
-      // four columns: the limits stack, time and cost sit above the cache, git steps aside
-      const mid = await shown(100)
-      expect(mid.count).toBe(4)
-      expect(mid.text).not.toContain('⎇')
-      expect(mid.text).toContain('1h 12m')
-      expect(mid.text).toContain('~$4.20')
-      expect(mid.text).toContain('cache')
-      // three columns: the cache column steps aside too
-      const narrow = await shown(80)
-      expect(narrow.count).toBe(3)
-      expect(narrow.text).not.toContain('cache')
-      expect(narrow.text).toContain('42 %')
+      // the five columns' widths and the gaps between them fit a narrow window
+      const boxes = await (async () => {
+        const ui = await $.ui.mount({ ...BAR, surface })
+        const found = await ui.findAll({ type: 'Box' })
+        await ui.unmount()
+        return found
+      })()
+      const widths = boxes
+        .filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
+        .map(b => Number(b.props.minWidth))
+      expect(widths.reduce((a, b) => a + b, 0) + widths.length - 1).toBeLessThanOrEqual(94)
     })
   }
 

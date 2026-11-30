@@ -14,16 +14,15 @@ Five columns, each top item centred over the one below:
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | **top** | project | model · effort | git branch, changed files, +/− lines | session time | cost so far |
-| **bottom** | context bar and % | tokens used / window, replies left (estimate) | prompt cache countdown and hit rate | 5-hour limit and reset | 7-day limit and reset |
+| **bottom** | context bar and % | tokens used / window, replies left (`~16 left`, an estimate) | prompt cache countdown and hit rate | 5-hour limit and reset | 7-day limit and reset |
 
 - Context turns yellow, then red as it fills; from 80 % a `/compact` warning takes the place
   of the replies-left estimate.
 - The cache column counts down until the prompt cache expires; once it is cold (✕) it shows how
   much the next prompt will write again.
 - Every figure has a fixed place: nothing shifts as numbers change, only the context bar fills.
-- Both plan limits are always shown. In a narrower window they stack in the last column, the
-  session time and cost move above the cache, and the git line steps aside; narrower still,
-  the cache column steps aside too.
+- Nothing is ever hidden: all five columns always show, about 94 characters wide, so they fit
+  a narrow desktop window as well as a terminal.
 - The bar draws on its own dark ground, so it reads the same under a light or a dark theme.
 - **Uses zero tokens** and sends nothing anywhere: see [How it works](#how-it-works).
 
