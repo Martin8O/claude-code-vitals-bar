@@ -5,9 +5,9 @@ import type { BarView } from '../types'
 // Seeds the bar's state from beneath every plugin, as an earlier session left it.
 const seed = (on: On, view: BarView, tick: number): void => {
   on('state.get', ($, e, next) =>
-    e.plugin === 'session-bar' && e.key === 'view'
+    e.plugin === 'vitals-bar' && e.key === 'view'
       ? { value: { value: view, version: 1 } }
-      : e.plugin === 'session-bar' && e.key === 'tick'
+      : e.plugin === 'vitals-bar' && e.key === 'tick'
         ? { value: { value: tick, version: 1 } }
         : next(e),
   )
@@ -40,7 +40,7 @@ const base = (now: number): BarView => ({
 })
 
 const BAR = {
-  plugin: 'session-bar',
+  plugin: 'vitals-bar',
   component: 'AbovePrompt' as const,
   props: {
     hasSurvey: false,
@@ -53,7 +53,7 @@ const BAR = {
   },
 }
 
-describe('the session bar', () => {
+describe('the vitals bar', () => {
   for (const surface of ['desktop', 'terminal'] as const) {
     test(`shows both lines on ${surface}`, async ($, on) => {
       const now = Date.now()
@@ -63,7 +63,7 @@ describe('the session bar', () => {
       expect(text).toContain('MY-PROJECT')
       expect(text).toContain('Opus 5.5')
       expect(text).toContain('xhigh')
-      expect(text).toContain('⎇ main')
+      expect(text).toContain('⎇main')
       expect(text).toContain('●3')
       expect(text).toContain('+120')
       expect(text).toContain('−40')
@@ -72,6 +72,7 @@ describe('the session bar', () => {
       expect(text).toContain('42 %')
       expect(text).toContain('84k/200k')
       expect(text).toContain('~16 replies')
+      expect(text).not.toContain('⚠')
       expect(text).toMatch(/◷ 3:4\d \(5m\)/)
       expect(text).toContain('hit 96 %')
       expect(text).toContain('5h 23 %')
@@ -95,7 +96,7 @@ describe('the session bar', () => {
       expect(colText[0]).toContain('42 %')
       expect(colText[1]).toContain('Opus 5.5 · xhigh')
       expect(colText[1]).toContain('84k/200k')
-      expect(colText[2]).toContain('⎇ main')
+      expect(colText[2]).toContain('⎇main')
       expect(colText[2]).toContain('hit 96 %')
       expect(colText[3]).toContain('1h 12m')
       expect(colText[3]).toContain('5h 23 %')
@@ -106,19 +107,75 @@ describe('the session bar', () => {
     })
   }
 
-  test('warns at 80 % and reports a cold cache', async ($, on) => {
+  test('warns at 80 % in place of the replies estimate and reports a cold cache', async ($, on) => {
     const now = Date.now()
-    seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, perAnswer: 30_000, cacheAt: now - 6 * 60_000 }, now)
+    seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, cacheAt: now - 6 * 60_000 }, now)
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
     expect(text).toContain('85 %')
-    expect(text).toContain('~1 reply')
-    expect(text).not.toContain('~1 replies')
-    expect(text).toContain('consider /compact')
-    expect(text).toContain('cache expired')
-    expect(text).toContain('next prompt rewrites ~84k')
+    expect(text).toContain('⚠ /compact')
+    expect(text).not.toContain('replies')
+    expect(text).toContain('cold ~84k')
     await ui.unmount()
   })
+
+  test('says reply, not replies, when one is left', async ($, on) => {
+    const now = Date.now()
+    seed(on, { ...base(now), contextTokens: 150_000, contextPercent: 75, perAnswer: 30_000 }, now)
+    const ui = await $.ui.mount({ ...BAR, surface: 'terminal' })
+    const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
+    expect(text).toContain('~1 reply')
+    expect(text).not.toContain('~1 replies')
+    await ui.unmount()
+  })
+
+  // Nothing may shift as the figures change: every slot keeps its width whatever it shows.
+  for (const surface of ['desktop', 'terminal'] as const) {
+    test(`keeps every slot in place whatever the figures on ${surface}`, async ($, on) => {
+      const now = Date.now()
+      // one hook answers with whichever view the test sets, its version bumped each time
+      const shown = { view: base(now), version: 1 }
+      on('state.get', (_engine, e, next) =>
+        e.plugin === 'vitals-bar' && e.key === 'view'
+          ? { value: { value: shown.view, version: shown.version } }
+          : e.plugin === 'vitals-bar' && e.key === 'tick'
+            ? { value: { value: now, version: 1 } }
+            : next(e),
+      )
+      const widths = async (view: BarView): Promise<unknown[]> => {
+        shown.view = view
+        shown.version++
+        const ui = await $.ui.mount({ ...BAR, surface })
+        const found = (await ui.findAll({ type: 'Box' })).map(b => b.props.width)
+        const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
+        await ui.unmount()
+        // the view really was drawn: its cost shows
+        expect(text).toContain(`~$${(view.costUsd ?? 0).toFixed(2)}`)
+        return found
+      }
+      const calm = await widths(base(now))
+      const busy = await widths({
+        ...base(now),
+        model: 'Sonnet 5.5',
+        effort: 'max',
+        dirtyFiles: 12,
+        linesAdded: 9_999,
+        linesRemoved: 888,
+        startedAt: now - 5 * 60_000,
+        costUsd: 123.45,
+        contextTokens: 182_000,
+        contextPercent: 91,
+        cacheAt: now - 10 * 60_000,
+        limits: [
+          { label: '5h', percent: 100, resetsAt: now + 3 * 60_000 },
+          { label: '7d', percent: 3, resetsAt: now + 6 * 24 * 3_600_000 },
+        ],
+      })
+      expect(busy).toEqual(calm)
+      // and every column has a fixed width in cells
+      expect(calm.filter(w => typeof w === 'number').length).toBeGreaterThan(15)
+    })
+  }
 
   test('keeps every colour of the bar readable, none white', async ($, on) => {
     const now = Date.now()

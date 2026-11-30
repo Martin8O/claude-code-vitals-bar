@@ -1,4 +1,4 @@
-// session-bar: a two-line bar above the prompt with the session's vital figures,
+// vitals-bar: a two-line bar above the prompt with the session's vital figures,
 // laid out as five aligned columns.
 //
 // Everything here is read from what the engine already holds (usage figures,
@@ -48,8 +48,8 @@ const EMPTY: BarView = {
   limits: [],
 }
 
-const viewAtom = atom({ plugin: 'session-bar', key: 'view' } as const, EMPTY)
-const tickAtom = atom({ plugin: 'session-bar', key: 'tick' } as const, 0)
+const viewAtom = atom({ plugin: 'vitals-bar', key: 'view' } as const, EMPTY)
+const tickAtom = atom({ plugin: 'vitals-bar', key: 'tick' } as const, 0)
 
 // ---- module state (starts over on a reload; the atoms keep the last view) ----
 
@@ -76,9 +76,9 @@ const kTokens = (n: number): string =>
 const span = (ms: number): string => {
   const m = Math.max(0, Math.floor(ms / 60_000))
   const d = Math.floor(m / 1440)
-  const h = Math.floor((m % 1440) / 60)
-  if (d > 0) return `${d}d ${h}h`
-  if (h > 0) return `${h}h ${m % 60}m`
+  const hours = Math.floor((m % 1440) / 60)
+  if (d > 0) return `${d}d ${hours}h`
+  if (hours > 0) return `${hours}h ${m % 60}m`
   return `${m}m`
 }
 
@@ -123,13 +123,13 @@ const barSvg = (percent: number): string => {
   const fill = Math.max(0, Math.min(w, Math.round((percent / 100) * w)))
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="8" viewBox="0 0 ${w} 8">` +
-    '<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">' +
+    '<defs><linearGradient id="heat" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">' +
     '<stop offset="0" stop-color="#34d399"/><stop offset="0.6" stop-color="#fbbf24"/><stop offset="0.85" stop-color="#f97316"/><stop offset="1" stop-color="#f87171"/>' +
     '</linearGradient><clipPath id="c"><rect x="0" y="0" width="' +
     fill +
     '" height="8"/></clipPath></defs>' +
     `<rect x="0" y="0" width="${w}" height="8" rx="4" fill="#000000" fill-opacity="0.45" stroke="#ffffff" stroke-opacity="0.08"/>` +
-    `<rect x="0" y="0" width="${w}" height="8" rx="4" fill="url(#h)" clip-path="url(#c)"/>` +
+    `<rect x="0" y="0" width="${w}" height="8" rx="4" fill="url(#heat)" clip-path="url(#c)"/>` +
     '</svg>'
   )
 }
@@ -209,11 +209,8 @@ export const register: Register = on => {
     try {
       root = await $.session.root()
       const model = await $.session.model()
-      let effort = view.effort
-      if (!effort) {
-        const set = await $.settings.read({ key: 'effortLevel' }).catch(() => undefined)
-        if (typeof set === 'string') effort = set
-      }
+      // the effort arrives with the first request (turn.step); until then the bar shows a dash
+      const effort = view.effort
       const u = await $.session.usage()
       await publish($, { project: projectName(root), model: prettyModel(model), effort })
       await fromUsage($, u)
@@ -300,119 +297,127 @@ export const register: Register = on => {
     const now = Math.max(tick, Date.now())
     const { Box, Text } = $.ui.resolve(e)
 
+    // Every piece has a fixed slot, so nothing shifts as the figures change: only the
+    // context bar's fill moves. Text is monospace on every surface, so a slot's width in
+    // cells is the width of its characters; what is longer is cut at the slot's end.
+    const justify = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
+    const slot = (width: number, child: RenderChildren, align: keyof typeof justify = 'left') => (
+      <Box width={width} flexShrink={0} flexDirection="row" justifyContent={justify[align]} overflow="hidden">
+        {child}
+      </Box>
+    )
+    const t = (color: string, text: string, bold = false) =>
+      bold ? (
+        <Text color={color} weight="bold" mono tabular wrap="truncate-end">{text}</Text>
+      ) : (
+        <Text color={color} mono tabular wrap="truncate-end">{text}</Text>
+      )
+    const row = (...children: RenderChildren[]) => (
+      <Box flexDirection="row" flexShrink={0}>
+        {children}
+      </Box>
+    )
+    const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+    const W = { context: 20, tokens: 22, git: 30, limitA: 18, limitB: 18 } as const
+
     // top line: who and where
-    const project = <Text color={C.violet} weight="bold">{v.project || '…'}</Text>
-    const modelEffort = (
-      <Text>
-        <Text color={C.text}>{v.model || '—'}</Text>
-        <Text color={C.muted}> · </Text>
-        <Text color={C.violetDeep}>{v.effort || '—'}</Text>
-      </Text>
+    const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
+    const modelEffort = row(
+      slot(10, t(C.text, cut(v.model || '—', 10)), 'right'),
+      t(C.muted, ' · '),
+      slot(6, t(C.violetDeep, cut(v.effort || '—', 6))),
     )
     const git =
-      v.branch !== null ? (
-        <Text>
-          <Text color={C.teal}>{`⎇ ${v.branch}`}</Text>
-          <Text color={v.dirtyFiles ? C.warn : C.muted}>{v.dirtyFiles ? `  ●${v.dirtyFiles}` : '  ✓'}</Text>
-          <Text color={C.muted}>  </Text>
-          <Text color={C.ok}>{`+${v.linesAdded}`}</Text>
-          <Text color={C.muted}> </Text>
-          <Text color={C.bad}>{`−${v.linesRemoved}`}</Text>
-        </Text>
-      ) : (
-        <Text color={C.muted}>no git</Text>
-      )
-    const elapsed = <Text color={C.text} tabular>{v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'}</Text>
-    const cost = <Text color={C.text} tabular>{v.costUsd !== null ? `~$${v.costUsd.toFixed(2)}` : '$ —'}</Text>
+      v.branch !== null
+        ? row(
+            slot(2, t(C.teal, '⎇')),
+            slot(10, t(C.teal, cut(v.branch, 10))),
+            slot(4, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓'), 'right'),
+            slot(7, t(C.ok, `+${v.linesAdded}`), 'right'),
+            slot(7, t(C.bad, `−${v.linesRemoved}`), 'right'),
+          )
+        : slot(W.git, t(C.muted, 'no git'), 'center')
+    const elapsed = slot(10, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
+    const cost = slot(9, t(C.text, v.costUsd !== null ? `~$${v.costUsd.toFixed(2)}` : '$ —'))
 
     // bottom line: context
     const pct = v.contextPercent ?? (v.contextTokens !== null ? Math.round((v.contextTokens / v.contextWindow) * 100) : null)
+    const cells = 14
     let bar
     if (pct === null) {
-      bar = <Text color={C.muted}>context —</Text>
+      bar = t(C.muted, 'context —')
     } else if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
       bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={96} height={8} />
     } else {
-      const cells = 16
       const full = Math.round((pct / 100) * cells)
       bar = (
-        <Text>
+        <Text mono>
           {Array.from({ length: cells }, (_, i) =>
             i < full ? <Text color={heat(i / (cells - 1))}>█</Text> : <Text color={C.muted}>░</Text>,
           )}
         </Text>
       )
     }
+    const ctxBar = row(
+      slot(cells, bar),
+      t(C.muted, ' '),
+      slot(5, pct !== null ? t(heat(pct / 100), `${pct} %`, true) : t(C.muted, ''), 'right'),
+    )
     const left =
       v.perAnswer && v.contextTokens !== null
         ? Math.max(0, Math.floor((v.contextWindow - v.contextTokens) / v.perAnswer))
         : null
-    const ctxBar = (
-      <Box flexDirection="row" alignItems="center" gap={1}>
-        {bar}
-        {pct !== null && <Text color={heat(pct / 100)} weight="bold" tabular>{`${pct} %`}</Text>}
-      </Box>
-    )
-    const ctxTokens = (
-      <Box flexDirection="row" alignItems="center" gap={1}>
-        {v.contextTokens !== null ? (
-          <Text color={C.text} tabular>{`${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}`}</Text>
-        ) : (
-          <Text color={C.muted}>—</Text>
-        )}
-        {left !== null && <Text color={C.muted}>{`~${left} ${left === 1 ? 'reply' : 'replies'}`}</Text>}
-        {pct !== null && pct >= 80 && <Text color={pct >= 90 ? C.bad : C.warn} weight="bold">⚠ consider /compact</Text>}
-      </Box>
+    // From 80 % the warning takes the place of the replies-left estimate, so nothing moves.
+    const hint =
+      pct !== null && pct >= 80
+        ? t(pct >= 90 ? C.bad : C.warn, '⚠ /compact', true)
+        : left !== null
+          ? t(C.muted, `~${Math.min(left, 99)}${left > 99 ? '+' : ''} ${left === 1 ? 'reply' : 'replies'}`)
+          : t(C.muted, '')
+    const ctxTokens = row(
+      slot(9, t(C.text, v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—'), 'right'),
+      t(C.muted, ' '),
+      slot(12, hint),
     )
 
     // bottom line: prompt cache
     const seen = v.cacheRead + v.cacheWrite + v.cacheUncached
     const hit = seen > 0 ? Math.round((v.cacheRead / seen) * 100) : null
-    let cache
+    let state
     if (v.cacheAt === null || v.cacheTtl === null) {
-      cache = <Text color={C.muted}>cache —</Text>
+      state = t(C.muted, '—')
     } else {
       const ttlMs = v.cacheTtl === '1h' ? 3_600_000 : 300_000
       const leftMs = v.cacheAt + ttlMs - now
-      cache =
-        leftMs > 0 ? (
-          <Text>
-            <Text color={C.muted}>cache </Text>
-            <Text color={leftMs < 60_000 ? C.warn : C.teal} tabular>{`◷ ${mmss(leftMs)}`}</Text>
-            <Text color={C.muted}>{` (${v.cacheTtl})`}</Text>
-            {hit !== null && <Text color={C.text}>{`  hit ${hit} %`}</Text>}
-          </Text>
-        ) : (
-          <Text>
-            <Text color={C.bad}>cache expired</Text>
-            <Text color={C.muted}>{` · next prompt rewrites ~${kTokens(v.lastPrompt)}`}</Text>
-            {hit !== null && <Text color={C.muted}>{`  hit ${hit} %`}</Text>}
-          </Text>
-        )
+      state =
+        leftMs > 0
+          ? row(t(leftMs < 60_000 ? C.warn : C.teal, `◷ ${mmss(leftMs)}`), t(C.muted, ` (${v.cacheTtl})`))
+          : row(t(C.bad, 'cold'), t(C.muted, ` ~${kTokens(v.lastPrompt)}`))
     }
-
-    // bottom line: plan limits, one group each; a rare third window joins the last column
-    const limit = (l: BarLimit) => (
-      <Text>
-        <Text color={C.muted}>{`${l.label} `}</Text>
-        <Text color={heat(l.percent / 100)} tabular>{`${Math.round(l.percent)} %`}</Text>
-        {l.resetsAt !== null && <Text color={C.muted}>{` ↻ ${until(l.resetsAt - now)}`}</Text>}
-      </Text>
-    )
-    const [firstLimit, ...moreLimits] = v.limits
-    const limitA = firstLimit ? limit(firstLimit) : <Text color={C.muted}>limits —</Text>
-    const limitB = moreLimits.length ? (
-      <Box flexDirection="row" gap={2}>{moreLimits.map(limit)}</Box>
-    ) : (
-      <Text color={C.muted}> </Text>
+    const cache = row(
+      t(C.muted, 'cache '),
+      slot(13, state),
+      t(C.muted, ' hit '),
+      slot(5, t(C.text, hit !== null ? `${hit} %` : '—'), 'right'),
     )
 
-    // Five columns, so the two lines read as a table: each bottom item starts at the
-    // column's left edge and its top item sits centred over it. Nothing wraps: what
-    // does not fit is cut at the end.
-    const column = (top: RenderChildren, bottom: RenderChildren) => (
-      <Box flexDirection="column" alignItems="flex-start" flexShrink={1} overflow="hidden">
+    // bottom line: plan limits, the first two windows (5h and 7d)
+    const limit = (l: BarLimit) =>
+      row(
+        slot(3, t(C.muted, `${l.label} `)),
+        slot(5, t(heat(l.percent / 100), `${Math.round(l.percent)} %`), 'right'),
+        t(C.muted, ' ↻ '),
+        slot(7, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
+      )
+    const [firstLimit, secondLimit] = v.limits
+    const limitA = firstLimit ? limit(firstLimit) : slot(W.limitA, t(C.muted, 'limits —'))
+    const limitB = secondLimit ? limit(secondLimit) : slot(W.limitB, t(C.muted, ' '))
+
+    // Five columns of fixed width, so the two lines read as a table that never shifts:
+    // each bottom item starts at its column's left edge, its top item sits centred over it.
+    const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
+      <Box width={width} flexShrink={0} flexDirection="column" alignItems="flex-start" overflow="hidden">
         <Box alignSelf="center">{top}</Box>
         {bottom}
       </Box>
@@ -423,16 +428,16 @@ export const register: Register = on => {
         flexWrap="nowrap"
         justifyContent="space-between"
         width="100%"
-        columnGap={3}
+        columnGap={2}
         paddingX={1}
         backgroundColor={GROUND}
         overflow="hidden"
       >
-        {column(project, ctxBar)}
-        {column(modelEffort, ctxTokens)}
-        {column(git, cache)}
-        {column(elapsed, limitA)}
-        {column(cost, limitB)}
+        {column(W.context, project, ctxBar)}
+        {column(W.tokens, modelEffort, ctxTokens)}
+        {column(W.git, git, cache)}
+        {column(W.limitA, elapsed, limitA)}
+        {column(W.limitB, cost, limitB)}
       </Box>
     )
   })

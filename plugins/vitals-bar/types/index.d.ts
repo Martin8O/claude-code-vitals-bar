@@ -1,4 +1,4 @@
-// The session bar's state contract: what it reads while drawing.
+// The vitals bar's state contract: what it reads while drawing.
 
 export type BarLimit = {
   /** `5h`, `7d`, or the engine's own name for another window. */
@@ -37,7 +37,7 @@ export type BarView = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-bar': {
+    'vitals-bar': {
       view: BarView
       tick: number
     }

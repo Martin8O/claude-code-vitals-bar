@@ -1,13 +1,13 @@
 {
-  "name": "claude-code-session-bar",
+  "name": "claude-code-vitals-bar",
   "owner": {
     "name": "Martin8O"
   },
-  "description": "Session Bar: a two-line bar above the Claude Code prompt with the session's vital figures.",
+  "description": "Vitals Bar: a two-line bar above the Claude Code prompt with the session's vital figures.",
   "plugins": [
     {
-      "name": "session-bar",
-      "source": "./plugins/session-bar",
+      "name": "vitals-bar",
+      "source": "./plugins/vitals-bar",
       "description": "A two-line bar above the prompt with the session's vital figures in five aligned columns."
     }
   ]

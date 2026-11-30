@@ -1,8 +1,7 @@
 {
-  "name": "session-bar",
-  "version": "1.1.1",
+  "name": "vitals-bar",
+  "version": "1.2.0",
   "description": "A two-line bar above the prompt: project, model, effort, git changes, session time, cost, context fill, prompt cache and plan limits, in five aligned columns.",
   "author": { "name": "Martin8O" },
-  "network": { "hosts": [] },
   "types": "./types/index.d.ts"
 }
