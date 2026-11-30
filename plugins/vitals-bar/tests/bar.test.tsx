@@ -144,7 +144,7 @@ describe('the vitals bar', () => {
         shown.view = view
         shown.version++
         const ui = await $.ui.mount({ ...BAR, surface })
-        const found = (await ui.findAll({ type: 'Box' })).map(b => b.props.width)
+        const found = (await ui.findAll({ type: 'Box' })).map(b => b.props.minWidth ?? b.props.width)
         const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
         await ui.unmount()
         // the view really was drawn: its cost shows

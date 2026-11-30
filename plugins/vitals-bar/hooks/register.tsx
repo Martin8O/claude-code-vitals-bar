@@ -300,19 +300,20 @@ export const register: Register = on => {
     // Every piece has a fixed slot, so nothing shifts as the figures change: only the
     // context bar's fill moves. Widths are given in characters of monospace text; the
     // desktop app draws a character a little wider than its layout cell, so there each
-    // width gets a small margin. What is longer than its slot is cut at the slot's end.
+    // width gets a small margin. A slot's width is a minimum: should a text ever be wider,
+    // the slot widens a little rather than cutting the text off.
     const fit = (chars: number): number => (e.surface === 'terminal' ? chars : Math.ceil(chars * 1.04))
     const justify = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
     const slot = (width: number, child: RenderChildren, align: keyof typeof justify = 'left') => (
-      <Box width={fit(width)} flexShrink={0} flexDirection="row" justifyContent={justify[align]} overflow="hidden">
+      <Box minWidth={fit(width)} flexShrink={0} flexDirection="row" justifyContent={justify[align]}>
         {child}
       </Box>
     )
     const t = (color: string, text: string, bold = false) =>
       bold ? (
-        <Text color={color} weight="bold" mono tabular wrap="clip">{text}</Text>
+        <Text color={color} weight="bold" mono tabular>{text}</Text>
       ) : (
-        <Text color={color} mono tabular wrap="clip">{text}</Text>
+        <Text color={color} mono tabular>{text}</Text>
       )
     const row = (...children: RenderChildren[]) => (
       <Box flexDirection="row" flexShrink={0}>
@@ -420,7 +421,7 @@ export const register: Register = on => {
     // sit centred in their column, and since each is built of fixed slots, centring them
     // never moves anything as the figures change.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box width={fit(width)} flexShrink={0} flexDirection="column" alignItems="center" overflow="hidden">
+      <Box minWidth={fit(width)} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
       </Box>
