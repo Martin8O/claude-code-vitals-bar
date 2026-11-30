@@ -1,5 +1,5 @@
 {
-  "name": "claude-tools",
+  "name": "claude-code-tools",
   "owner": { "name": "Martin8O" },
   "description": "Small tools for Claude Code.",
   "plugins": [

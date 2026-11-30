@@ -1,4 +1,4 @@
-# claude-tools
+# claude-code-tools
 
 Small tools for [Claude Code](https://claude.com/claude-code).
 
@@ -26,7 +26,7 @@ laid out as five columns, each top item centred over the one below:
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install session-bar --marketplace Martin8O/claude-tools
+/plugin install session-bar --marketplace Martin8O/claude-code-tools
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope shows the bar in every project).
@@ -34,11 +34,11 @@ Answer `y` to add the marketplace, then pick a scope (user scope shows the bar i
 From a shell:
 
 ```
-claude plugin install session-bar --marketplace Martin8O/claude-tools
+claude plugin install session-bar --marketplace Martin8O/claude-code-tools
 ```
 
 In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**
-with `Martin8O/claude-tools`, then **Add plugin**.
+with `Martin8O/claude-code-tools`, then **Add plugin**.
 
 ### Remove
 
