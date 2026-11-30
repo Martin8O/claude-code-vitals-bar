@@ -46,6 +46,10 @@ with `Martin8O/claude-code-tools`, then **Add plugin**.
 claude plugin uninstall session-bar
 ```
 
+## Support
+
+The tools are free. If one saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/martin8o).
+
 ## License
 
 MIT
