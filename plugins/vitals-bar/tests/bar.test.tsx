@@ -53,31 +53,22 @@ const BAR = {
   },
 }
 
+// The bar pads values with figure spaces; read them as plain spaces, runs collapsed.
+const plain = (s: string): string => s.replace(/ /g, ' ').replace(/ +/g, ' ')
+
 describe('the vitals bar', () => {
   for (const surface of ['desktop', 'terminal'] as const) {
     test(`shows both lines on ${surface}`, async ($, on) => {
       const now = Date.now()
       seed(on, base(now), now)
       const ui = await $.ui.mount({ ...BAR, surface })
-      const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
-      expect(text).toContain('MY-PROJECT')
-      expect(text).toContain('Opus 5.5')
-      expect(text).toContain('xhigh')
-      expect(text).toContain('⎇ main')
-      expect(text).toContain('●3')
-      expect(text).toContain('+120')
-      expect(text).toContain('−40')
-      expect(text).toContain('1h 12m')
-      expect(text).toContain('~$4.20')
-      expect(text).toContain('42 %')
-      expect(text).toContain('84k/200k')
-      expect(text).toContain('~16 left')
-      expect(text).not.toContain('⚠')
+      const text = plain((await ui.findAll({ type: 'Text' })).map(t => t.text).join(''))
+      for (const figure of ['MY-PROJECT', 'Opus 5.5', 'xhigh', '⎇ main', '●3', '+120', '−40', '⏱ 1h 12m', '~$4.20',
+        '42%', '84k/200k', '~16 left', 'hit 96%', '5h 23% ↻ 2h 14m', '7d 41% ↻ 3d 4h']) {
+        expect(text).toContain(figure)
+      }
       expect(text).toMatch(/◷ 3:4\d/)
-      expect(text).toContain('hit 96 %')
-      expect(text).toContain('5h 23 %')
-      expect(text).toContain('↻ 2h 14m')
-      expect(text).toContain('7d 41 %')
+      expect(text).not.toContain('⚠')
       expect(text).not.toContain('/compact')
       // one bar across the whole width, made of five columns of two items each
       const boxes = await ui.findAll({ type: 'Box' })
@@ -89,17 +80,17 @@ describe('the vitals bar', () => {
       expect(columns).toHaveLength(5)
       for (const c of columns) expect(c.children).toHaveLength(2)
       // each column pairs the expected items
-      const colText = columns.map(c => c.text)
+      const colText = columns.map(c => plain(c.text))
       expect(colText[0]).toContain('MY-PROJECT')
-      expect(colText[0]).toContain('42 %')
+      expect(colText[0]).toContain('42%')
       expect(colText[1]).toContain('Opus 5.5 · xhigh')
       expect(colText[1]).toContain('84k/200k')
       expect(colText[2]).toContain('⎇ main')
-      expect(colText[2]).toContain('hit 96 %')
+      expect(colText[2]).toContain('hit 96%')
       expect(colText[3]).toContain('1h 12m')
-      expect(colText[3]).toContain('5h 23 %')
+      expect(colText[3]).toContain('5h 23%')
       expect(colText[4]).toContain('~$4.20')
-      expect(colText[4]).toContain('7d 41 %')
+      expect(colText[4]).toContain('7d 41%')
       if (surface === 'desktop') expect(await ui.find({ type: 'Svg' })).toBeDefined()
       await ui.unmount()
     })
@@ -109,26 +100,27 @@ describe('the vitals bar', () => {
     const now = Date.now()
     seed(on, { ...base(now), contextTokens: 170_000, contextPercent: 85, cacheAt: now - 6 * 60_000 }, now)
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
-    const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
-    expect(text).toContain('85 %')
+    const text = plain((await ui.findAll({ type: 'Text' })).map(t => t.text).join(''))
+    expect(text).toContain('85%')
     expect(text).toContain('⚠ /compact')
     expect(text).not.toContain(' left')
     expect(text).toContain('✕ ~84k')
     await ui.unmount()
   })
 
-  test('pads a one-digit context percent in front, so the line keeps its width', async ($, on) => {
+  test('pads a short value in front with figure spaces', async ($, on) => {
     const now = Date.now()
     seed(on, { ...base(now), contextTokens: 16_000, contextPercent: 8 }, now)
     const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
     const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
-    expect(text).toContain(' 8 %')
+    expect(text).toContain('  8%')
     await ui.unmount()
   })
 
-  // Nothing may shift as the figures change: every slot keeps its width whatever it shows.
+  // Nothing may shift as the figures change: each column shows the same number of characters
+  // whatever its values, and keeps the same fixed width.
   for (const surface of ['desktop', 'terminal'] as const) {
-    test(`keeps every slot in place whatever the figures on ${surface}`, async ($, on) => {
+    test(`keeps every column the same length whatever the figures on ${surface}`, async ($, on) => {
       const now = Date.now()
       // one hook answers with whichever view the test sets, its version bumped each time
       const shown = { view: base(now), version: 1 }
@@ -139,38 +131,61 @@ describe('the vitals bar', () => {
             ? { value: { value: now, version: 1 } }
             : next(e),
       )
-      const widths = async (view: BarView): Promise<unknown[]> => {
+      const measure = async (view: BarView): Promise<{ lengths: number[]; widths: unknown[] }> => {
         shown.view = view
         shown.version++
         const ui = await $.ui.mount({ ...BAR, surface })
-        const found = (await ui.findAll({ type: 'Box' })).map(b => b.props.minWidth ?? b.props.width)
+        const boxes = await ui.findAll({ type: 'Box' })
+        const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
         const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
         await ui.unmount()
         // the view really was drawn: its cost shows
         expect(text).toContain(`~$${(view.costUsd ?? 0).toFixed(2)}`)
-        return found
+        return { lengths: columns.map(c => [...c.text].length), widths: columns.map(c => c.props.width) }
       }
-      const calm = await widths(base(now))
-      const busy = await widths({
+      const calm = await measure({
         ...base(now),
-        model: 'Sonnet 5.5',
-        effort: 'max',
-        dirtyFiles: 12,
-        linesAdded: 9_999,
-        linesRemoved: 888,
-        startedAt: now - 5 * 60_000,
-        costUsd: 123.45,
-        contextTokens: 182_000,
-        contextPercent: 91,
-        cacheAt: now - 10 * 60_000,
+        dirtyFiles: 0,
+        linesAdded: 0,
+        linesRemoved: 0,
+        startedAt: now - 3 * 60_000,
+        costUsd: 0.01,
+        contextTokens: 16_000,
+        contextPercent: 8,
+        perAnswer: 7_000,
+        cacheAt: now - 4 * 60_000,
         limits: [
-          { label: '5h', percent: 100, resetsAt: now + 3 * 60_000 },
-          { label: '7d', percent: 3, resetsAt: now + 6 * 24 * 3_600_000 },
+          { label: '5h', percent: 3, resetsAt: now + 52 * 60_000 },
+          { label: '7d', percent: 9, resetsAt: now + 9 * 3_600_000 },
         ],
       })
-      expect(busy).toEqual(calm)
-      // and every column has a fixed width in cells
-      expect(calm.filter(w => typeof w === 'number').length).toBeGreaterThan(15)
+      for (const busy of [
+        base(now),
+        {
+          ...base(now),
+          model: 'Sonnet 5.5',
+          effort: 'max',
+          dirtyFiles: 123,
+          linesAdded: 12_345,
+          linesRemoved: 888,
+          startedAt: now - (12 * 60 + 59) * 60_000,
+          costUsd: 123.45,
+          contextTokens: 182_000,
+          contextPercent: 91,
+          cacheAt: now - 10 * 60_000,
+          lastPrompt: 172_000,
+          limits: [
+            { label: '5h', percent: 100, resetsAt: now + 3 * 60_000 },
+            { label: '7d', percent: 95, resetsAt: now + (17 * 60 + 16) * 60_000 },
+          ],
+        },
+      ]) {
+        const measured = await measure(busy)
+        // model names differ in length by session, not by the minute: leave that column's top out
+        expect(measured.lengths.filter((_, i) => i !== 1)).toEqual(calm.lengths.filter((_, i) => i !== 1))
+        expect(measured.widths).toEqual(calm.widths)
+      }
+      expect(calm.widths.every(w => typeof w === 'number')).toBe(true)
     })
   }
 
@@ -183,28 +198,20 @@ describe('the vitals bar', () => {
         const ui = await $.ui.mount({ ...BAR, surface, props: { ...BAR.props, bodyColumns } })
         const boxes = await ui.findAll({ type: 'Box' })
         const columns = boxes.filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
-        const text = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('')
+        const text = plain((await ui.findAll({ type: 'Text' })).map(t => t.text).join(''))
         await ui.unmount()
-        return { count: columns.length, text }
+        return { columns, text }
       }
       for (const width of [140, 100, 80]) {
         const band = await shown(width)
-        expect(band.count).toBe(5)
-        for (const figure of ['42 %', '84k/200k', '⎇ main', 'cache', '1h 12m', '~$4.20', '5h 23 %', '7d 41 %', '↻ 3d 4h']) {
+        expect(band.columns).toHaveLength(5)
+        for (const figure of ['42%', '84k/200k', '⎇ main', 'cache', '1h 12m', '~$4.20', '5h 23%', '7d 41%', '↻ 3d 4h']) {
           expect(band.text).toContain(figure)
         }
+        // the five columns and the gaps between them fit a narrow window
+        const widths = band.columns.map(c => Number(c.props.width))
+        expect(widths.reduce((a, b) => a + b, 0) + widths.length - 1).toBeLessThanOrEqual(95)
       }
-      // the five columns' widths and the gaps between them fit a narrow window
-      const boxes = await (async () => {
-        const ui = await $.ui.mount({ ...BAR, surface })
-        const found = await ui.findAll({ type: 'Box' })
-        await ui.unmount()
-        return found
-      })()
-      const widths = boxes
-        .filter(b => b.props.flexDirection === 'column' && b.props.alignItems === 'center')
-        .map(b => Number(b.props.minWidth))
-      expect(widths.reduce((a, b) => a + b, 0) + widths.length - 1).toBeLessThanOrEqual(94)
     })
   }
 

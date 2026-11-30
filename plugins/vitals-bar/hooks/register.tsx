@@ -297,17 +297,15 @@ export const register: Register = on => {
     const now = Math.max(tick, Date.now())
     const { Box, Text } = $.ui.resolve(e)
 
-    // Every piece has a fixed slot, so nothing shifts as the figures change: only the
-    // context bar's fill moves. Widths are given in characters of monospace text, and a
-    // slot's width is a minimum: where a surface draws a character a little wider than its
-    // layout cell (the desktop app does), the slot widens a little rather than cutting the
-    // text off.
-    const justify = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
-    const slot = (width: number, child: RenderChildren, align: keyof typeof justify = 'left') => (
-      <Box minWidth={width} flexShrink={0} flexDirection="row" justifyContent={justify[align]}>
-        {child}
-      </Box>
-    )
+    // Nothing may shift as the figures change; only the context bar's fill moves. So every
+    // value has a fixed number of characters: shorter ones are padded in front with figure
+    // spaces (the width of a digit), like numbers in a table, and a mark keeps to its value.
+    // Every mark (⚠ ◷ ✕ ● ⎇ ⏱ ↻) sits in a box one character wide, since it is often drawn
+    // from another font, and every column has a fixed width. Each line therefore keeps the
+    // same width whatever it shows, in the terminal and in the desktop app alike.
+    const FS = ' '
+    const padL = (s: string, n: number): string => (s.length >= n ? s : FS.repeat(n - s.length) + s)
+    const padR = (s: string, n: number): string => (s.length >= n ? s : s + FS.repeat(n - s.length))
     const t = (color: string, text: string, bold = false) =>
       bold ? (
         <Text color={color} weight="bold" mono tabular>{text}</Text>
@@ -319,37 +317,47 @@ export const register: Register = on => {
         {children}
       </Box>
     )
+    const icon = (color: string, glyph: string, bold = false) => (
+      <Box width={1} flexShrink={0} flexDirection="row" justifyContent="center">
+        {t(color, glyph, bold)}
+      </Box>
+    )
+    // a mark and its value kept together, padded in front to n characters in all
+    const unit = (n: number, color: string, glyph: string, text: string, bold = false) =>
+      row(t(color, FS.repeat(Math.max(0, n - 1 - text.length))), icon(color, glyph, bold), t(color, text, bold))
     const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-    const W = { context: 15, tokens: 20, git: 23, limitA: 16, limitB: 16 } as const
+    const lines = (n: number): string => (n < 1000 ? `${n}` : `${Math.round(n / 1000)}k`)
+    const W = { context: 15, tokens: 20, git: 22, limitA: 17, limitB: 17 } as const
 
     // top line: who and where
-    const project = slot(W.context, t(C.violet, cut(v.project || '…', W.context), true), 'center')
+    const project = t(C.violet, cut(v.project || '…', W.context), true)
     const modelEffort = row(
-      slot(10, t(C.text, cut(v.model || '—', 10)), 'right'),
+      t(C.text, cut(v.model || '—', 10)),
       t(C.muted, ' · '),
-      slot(6, t(C.violetDeep, cut(v.effort || '—', 6))),
+      t(C.violetDeep, padR(cut(v.effort || '—', 6), 6)),
     )
     const git =
       v.branch !== null
         ? row(
-            slot(8, t(C.teal, `⎇ ${cut(v.branch, 6)}`)),
+            icon(C.teal, '⎇'),
+            t(C.teal, padR(` ${cut(v.branch, 6)}`, 7)),
             t(C.muted, ' '),
-            slot(3, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓')),
+            v.dirtyFiles ? unit(3, C.warn, '●', `${Math.min(v.dirtyFiles, 99)}`) : unit(3, C.muted, '✓', ''),
             t(C.muted, ' '),
-            slot(4, t(C.ok, `+${v.linesAdded}`)),
+            t(C.ok, padL(`+${lines(v.linesAdded)}`, 4)),
             t(C.muted, ' '),
-            slot(4, t(C.bad, `−${v.linesRemoved}`)),
+            t(C.bad, padL(`−${lines(v.linesRemoved)}`, 4)),
           )
-        : slot(W.git, t(C.muted, 'no git'), 'center')
-    const elapsed = slot(9, t(C.text, v.startedAt ? `⏱ ${span(now - v.startedAt)}` : '⏱ —'))
-    const cost = slot(9, t(C.text, v.costUsd !== null ? `~$${v.costUsd.toFixed(2)}` : '$ —'))
+        : t(C.muted, padR('no git', W.git))
+    const elapsed = v.startedAt ? unit(9, C.text, '⏱', ` ${span(now - v.startedAt)}`) : unit(9, C.text, '⏱', ' —')
+    const cost = t(C.text, padL(v.costUsd !== null ? `~$${v.costUsd.toFixed(2)}` : '$ —', 9))
 
     // bottom line: context
     const pct = v.contextPercent ?? (v.contextTokens !== null ? Math.round((v.contextTokens / v.contextWindow) * 100) : null)
     const cells = 10
     let bar
     if (pct === null) {
-      bar = t(C.muted, 'context —')
+      bar = t(C.muted, padR('context —', cells))
     } else if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
       bar = <Svg source={barSvg(pct)} alt={`Context ${pct} percent full`} width={80} height={8} />
@@ -364,27 +372,26 @@ export const register: Register = on => {
       )
     }
     const ctxBar = row(
-      slot(cells, bar),
+      <Box width={cells} flexShrink={0}>
+        {bar}
+      </Box>,
       t(C.muted, ' '),
-      // two digits wide, a one-digit figure padded with a figure space in front, so the line
-      // fills its column and the project name above sits over its middle
-      slot(4, pct !== null ? t(heat(pct / 100), `${String(pct).padStart(2, ' ')} %`, true) : t(C.muted, '')),
+      t(pct !== null ? heat(pct / 100) : C.muted, padL(pct !== null ? `${pct}%` : '', 4), true),
     )
     const left =
       v.perAnswer && v.contextTokens !== null
         ? Math.max(0, Math.floor((v.contextWindow - v.contextTokens) / v.perAnswer))
         : null
     // From 80 % the warning takes the place of the replies-left estimate, so nothing moves.
+    const hintText = left !== null ? `~${Math.min(left, 99)}${left > 99 ? '+' : ''} left` : '— left'
     const hint =
       pct !== null && pct >= 80
-        ? t(pct >= 90 ? C.bad : C.warn, '⚠ /compact', true)
-        : left !== null
-          ? t(C.muted, `~${Math.min(left, 99)}${left > 99 ? '+' : ''} left`)
-          : t(C.muted, '— left')
+        ? row(icon(pct >= 90 ? C.bad : C.warn, '⚠', true), t(pct >= 90 ? C.bad : C.warn, ' /compact', true))
+        : t(C.muted, padR(hintText, 10))
     const ctxTokens = row(
-      slot(9, t(C.text, v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—'), 'right'),
+      t(C.text, padL(v.contextTokens !== null ? `${kTokens(v.contextTokens)}/${kTokens(v.contextWindow)}` : '—', 9)),
       t(C.muted, ' '),
-      slot(10, hint),
+      hint,
     )
 
     // bottom line: prompt cache
@@ -392,45 +399,43 @@ export const register: Register = on => {
     const hit = seen > 0 ? Math.round((v.cacheRead / seen) * 100) : null
     let state
     if (v.cacheAt === null || v.cacheTtl === null) {
-      state = t(C.muted, '—')
+      state = t(C.muted, padL('—', 7))
     } else {
       const ttlMs = v.cacheTtl === '1h' ? 3_600_000 : 300_000
       const leftMs = v.cacheAt + ttlMs - now
       state =
         leftMs > 0
-          ? row(t(leftMs < 60_000 ? C.warn : C.teal, `◷ ${mmss(leftMs)}`))
-          : row(t(C.bad, `✕ ~${kTokens(v.lastPrompt)}`))
+          ? unit(7, leftMs < 60_000 ? C.warn : C.teal, '◷', ` ${mmss(leftMs)}`)
+          : unit(7, C.bad, '✕', ` ~${kTokens(v.lastPrompt)}`)
     }
     const cache = row(
       t(C.muted, 'cache '),
-      slot(7, state),
+      state,
       t(C.muted, ' hit '),
-      slot(5, t(C.text, hit !== null ? `${hit} %` : '—')),
+      t(C.text, padL(hit !== null ? `${hit}%` : '—', 4)),
     )
 
     // bottom line: plan limits, the first two windows (5h and 7d)
     const limit = (l: BarLimit) =>
       row(
-        slot(3, t(C.muted, `${l.label} `)),
-        slot(4, t(heat(l.percent / 100), `${Math.round(l.percent)} %`)),
-        t(C.muted, ' ↻ '),
-        slot(6, t(C.muted, l.resetsAt !== null ? until(l.resetsAt - now) : '—')),
+        t(C.muted, `${l.label} `),
+        t(heat(l.percent / 100), padL(`${Math.round(l.percent)}%`, 4)),
+        t(C.muted, ' '),
+        unit(9, C.muted, '↻', l.resetsAt !== null ? ` ${until(l.resetsAt - now)}` : ' —'),
       )
     const [firstLimit, secondLimit] = v.limits
-    const limitA = firstLimit ? limit(firstLimit) : slot(W.limitA, t(C.muted, 'limits —'))
-    const limitB = secondLimit ? limit(secondLimit) : slot(W.limitB, t(C.muted, ' '))
+    const limitA = firstLimit ? limit(firstLimit) : t(C.muted, padR('limits —', W.limitA))
+    const limitB = secondLimit ? limit(secondLimit) : t(C.muted, padR('', W.limitB))
 
-    // Fixed-width columns, so the two lines read as a table that never shifts: both items
-    // sit centred in their column, and since each is built of fixed slots, centring them
-    // never moves anything as the figures change.
+    // Five columns of fixed width, both lines centred in each, so the two lines read as a
+    // table that never shifts. Always all five, nothing hidden: about 95 characters in all,
+    // so the bar fits a narrow desktop window as well as a terminal.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box minWidth={width} flexShrink={0} flexDirection="column" alignItems="center">
+      <Box width={width} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
       </Box>
     )
-    // Always all five columns, nothing hidden: about 94 characters in all, so the bar fits a
-    // narrow desktop window as well as a terminal. Any room left over goes between columns.
     return (
       <Box
         flexDirection="row"
