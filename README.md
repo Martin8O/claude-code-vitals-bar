@@ -1,6 +1,8 @@
 # claude-code-tools
 
-Small tools for [Claude Code](https://claude.com/claude-code).
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support_this_project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/martin8o)
+
+Free, privacy-first add-ons for [Claude Code](https://claude.com/claude-code). Each one installs on its own.
 
 ## Session Bar
 
