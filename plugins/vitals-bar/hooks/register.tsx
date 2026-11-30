@@ -333,8 +333,7 @@ export const register: Register = on => {
     const git =
       v.branch !== null
         ? row(
-            slot(2, t(C.teal, '⎇')),
-            slot(8, t(C.teal, cut(v.branch, 8))),
+            slot(10, t(C.teal, `⎇ ${cut(v.branch, 8)}`)),
             t(C.muted, ' '),
             slot(3, v.dirtyFiles ? t(C.warn, `●${v.dirtyFiles}`) : t(C.muted, '✓')),
             t(C.muted, ' '),
@@ -368,7 +367,7 @@ export const register: Register = on => {
     const ctxBar = row(
       slot(cells, bar),
       t(C.muted, ' '),
-      slot(5, pct !== null ? t(heat(pct / 100), `${pct} %`, true) : t(C.muted, ''), 'right'),
+      slot(5, pct !== null ? t(heat(pct / 100), `${pct} %`, true) : t(C.muted, '')),
     )
     const left =
       v.perAnswer && v.contextTokens !== null
