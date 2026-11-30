@@ -429,12 +429,14 @@ export const register: Register = on => {
     const limitA = firstLimit ? limit(firstLimit) : t(C.muted, padR('limits —', W.limitA))
     const limitB = secondLimit ? limit(secondLimit) : t(C.muted, padR('', W.limitB))
 
-    // Five columns of fixed width with a quiet divider between them, both lines centred in
-    // each, so the two lines read as a table that never shifts. Always all five, nothing
+    // Five columns with a quiet divider between them, both lines centred in each. Every
+    // column takes an equal share of the room left over, so its text sits in the middle of
+    // the space between its dividers; that share depends on the band's width alone, so the
+    // two lines read as a table that never shifts. Always all five, nothing
     // hidden: about 92 characters in all, so the bar fits a narrow desktop window as well
     // as a terminal.
     const column = (width: number, top: RenderChildren, bottom: RenderChildren) => (
-      <Box minWidth={width} flexShrink={0} flexDirection="column" alignItems="center">
+      <Box minWidth={width} flexGrow={1} flexShrink={0} flexDirection="column" alignItems="center">
         {top}
         {bottom}
       </Box>
