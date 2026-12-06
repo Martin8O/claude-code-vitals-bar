@@ -79,22 +79,45 @@ the session ends.
 
 ## Install
 
-At the prompt of a Claude Code terminal session:
+Vitals Bar is not in the official plugin directory, so **searching for it in the plugin list
+finds nothing**. It comes from its own marketplace, `Martin8O/claude-code-vitals-bar`, which is
+added first; then the `vitals-bar` plugin is installed from it. (The name ends in the letter
+**O**, not a zero: copy it rather than retype it.)
+
+### From a shell (works with any Claude Code version)
+
+Run these in PowerShell, Terminal or any other shell, not in a Claude chat:
 
 ```
-/plugin install vitals-bar --marketplace Martin8O/claude-code-vitals-bar
+claude plugin marketplace add Martin8O/claude-code-vitals-bar
+claude plugin install vitals-bar@claude-code-vitals-bar
 ```
 
-Answer `y` to add the marketplace, then pick a scope (user scope shows the bar in every project).
+The bar appears in the next session you start.
 
-From a shell:
+### In the desktop app
+
+Open **Settings → Customize → Plugins**, open the **Add** menu at the top right and add the
+marketplace `Martin8O/claude-code-vitals-bar`. Then install **vitals-bar** from it and start a
+new session. Typing the `/plugin` command into the desktop app's prompt box does not install it.
+
+### In a Claude Code terminal session
+
+At the prompt:
+
+```
+/plugin marketplace add Martin8O/claude-code-vitals-bar
+/plugin install vitals-bar@claude-code-vitals-bar
+```
+
+Pick a scope when asked (user scope shows the bar in every project).
+
+Recent Claude Code versions can do both steps in one command; older ones answer it with an
+error, in which case use the two steps above:
 
 ```
 claude plugin install vitals-bar --marketplace Martin8O/claude-code-vitals-bar
 ```
-
-In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace**
-with `Martin8O/claude-code-vitals-bar`, then **Add plugin**.
 
 ## Remove
 

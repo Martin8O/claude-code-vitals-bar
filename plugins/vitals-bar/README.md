@@ -71,9 +71,17 @@ the session ends.
 
 ## Install
 
+Vitals Bar is not in the official plugin directory, so searching the plugin list finds nothing.
+Add its marketplace first, then install the plugin, from a shell (not a Claude chat):
+
 ```
-/plugin install vitals-bar --marketplace Martin8O/claude-code-vitals-bar
+claude plugin marketplace add Martin8O/claude-code-vitals-bar
+claude plugin install vitals-bar@claude-code-vitals-bar
 ```
+
+The name ends in the letter O, not a zero. In the desktop app: **Settings → Customize →
+Plugins**, the **Add** menu, add that marketplace, then install **vitals-bar**. More in the
+[main README](../../README.md#install).
 
 To remove it: `claude plugin uninstall vitals-bar`.
 
